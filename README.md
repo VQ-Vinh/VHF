@@ -199,6 +199,7 @@ thay đổi UI thông thường; chỉ build khi kiểm tra release/package/devi
 | Android ↔ Cloud ↔ Station | [Android & Station](docs/architecture/android-station.md) |
 | Luồng runtime | [Runtime Dataflow](docs/architecture/runtime-dataflow.md) |
 | CI/CD và môi trường triển khai | [CI/CD](docs/operations/cicd.md) |
+| Đưa Pi Station vào image UlmoOS (CM4) | [Tích hợp OS](docs/operations/os-integration.md) |
 | Kịch bản kiểm thử hệ thống | [Staging E2E](docs/testing/staging-e2e-guide.md) |
 
 ## Đóng góp
