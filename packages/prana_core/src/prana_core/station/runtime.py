@@ -519,6 +519,9 @@ class StationRuntime:
                             logger.exception("RX resume after TX failed")
                     elif not self._desired_running and self.orchestrator.state == PipelineState.PAUSED:
                         self.orchestrator.stop()
+                    if self._desired_running and self.orchestrator.state == PipelineState.ERROR:
+                        # TX broke RX, not the start command: let the next poll start it again.
+                        self._last_start_attempt = None
                 if self._tx_state == "completed":
                     time.sleep(0.5)
                     self._tx_state = "idle"

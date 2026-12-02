@@ -446,6 +446,83 @@ class StationModeTests(unittest.TestCase):
             runtime._command_error, "AUDIO_INPUT_DEVICE_NOT_FOUND"
         )
 
+    def test_rx_restarts_after_tx_pause_leaves_pipeline_in_error(self) -> None:
+        # Generation 3 started RX fine; a TX pause timeout later puts the
+        # pipeline in ERROR. The next poll of the same generation must bring
+        # RX back, unlike a start that itself failed.
+        class Orchestrator:
+            state = PipelineState.IDLE
+            starts = 0
+
+            def start(self):
+                self.starts += 1
+                self.state = PipelineState.RUNNING
+
+            def pause_capture_for_tx(self):
+                self.state = PipelineState.ERROR
+                raise RuntimeError("RX_CAPTURE_PAUSE_TIMEOUT")
+
+            def retry_last_failed(self):
+                return False
+
+            def get_status(self):
+                return {"startup_error": None}
+
+        class Client:
+            updates = []
+
+            def claim_tx_job(self):
+                runtime._stop_tx.set()  # one TX loop iteration only
+                return {"id": "job-1"}
+
+            def download_tx_audio(self, _job_id, _kind):
+                return b""
+
+            def update_tx_job(self, job_id, status, error=None):
+                self.updates.append((job_id, status, error))
+
+        runtime = StationRuntime.__new__(StationRuntime)
+        runtime.config = SimpleNamespace(
+            translation=SimpleNamespace(target_language="en"),
+            audio=SimpleNamespace(capture_mode="device", device_index=-1),
+            storage=SimpleNamespace(local=SimpleNamespace(timezone="")),
+        )
+        runtime.client = Client()
+        runtime.orchestrator = Orchestrator()
+        runtime.observed_generation = 0
+        runtime.retry_generation = 0
+        runtime._device_indices = {}
+        runtime._last_capability_refresh_generation = 0
+        runtime._failed_audio_generation = -1
+        runtime._last_start_attempt = None
+        runtime._station_error = None
+        runtime._ptt_controller = SimpleNamespace(ready=True, error=None)
+        runtime._stop_tx = threading.Event()
+        runtime._tx_active = False
+        runtime._tx_state = "idle"
+        runtime._tx_job_id = ""
+        runtime._tx_error = None
+        desired = {
+            "running": True,
+            "target_language": "en",
+            "retry_generation": 0,
+            "capture_mode": "device",
+            "generation": 3,
+        }
+
+        runtime._apply(desired)
+        self.assertEqual(runtime.orchestrator.state, PipelineState.RUNNING)
+        self.assertEqual(runtime.observed_generation, 3)
+
+        runtime._tx_loop()
+        self.assertEqual(runtime.orchestrator.state, PipelineState.ERROR)
+        self.assertEqual(Client.updates[-1][1], "failed")
+
+        runtime._apply(desired)
+
+        self.assertEqual(runtime.orchestrator.starts, 2)
+        self.assertEqual(runtime.orchestrator.state, PipelineState.RUNNING)
+
     def test_tx_files_share_rx_style_filename_and_date_tree(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
