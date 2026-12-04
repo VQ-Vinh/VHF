@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="26.0.0">
+  <diagram name="Chuỗi xử lý RX">
+    <mxGraphModel grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="capture" value="&lt;b&gt;Thu âm&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;arecord · PCM 48 kHz&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#EEF6EE;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="vad" value="&lt;b&gt;Tách câu&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;VAD Silero&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#EEF6EE;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="wav" value="&lt;b&gt;Lưu WAV&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;VHF_Storage/audio&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#EEF6EE;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="1">
+          <mxGeometry x="520" y="40" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="send" value="&lt;b&gt;Gửi API&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;HTTPS, ký Ed25519&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#EEF6EE;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="1">
+          <mxGeometry x="760" y="40" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="result" value="&lt;b&gt;Kết quả&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;JSON: lời chép + bản dịch&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#FFF4E5;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="40" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;" edge="1" parent="1" source="capture" target="vad">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;" edge="1" parent="1" source="vad" target="wav">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;" edge="1" parent="1" source="wav" target="send">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;" edge="1" parent="1" source="send" target="result">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
