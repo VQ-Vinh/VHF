@@ -85,7 +85,7 @@ và cleanup. Firebase/Firestore bị chặn; API là adapter không tạo Dio.
 và 800×360; EN/VI, sáng/tối, chữ 1×/1.5×/2×. Kiểm tra exception layout và text clipping.
 
 Các kết quả này là **mock/contract/UI evidence**. Preview không chứng minh audio,
-camera, lifecycle native, RF/PTT hoặc phần cứng. Không có APK/iOS build trong iteration.
+camera, lifecycle native, RF/PTT hoặc phần cứng. Không có APK build trong iteration.
 Flutter Web JavaScript chạy được; Wasm chưa là mục tiêu (plugin `flutter_tts`
 hiện phát cảnh báo Wasm dry-run). Không đổi dependency để xử lý cảnh báo này.
 
