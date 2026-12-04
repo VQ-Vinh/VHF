@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:prana_mobile/telemetry/domain/telemetry_repository.dart';
 import 'package:prana_mobile/domain/station/station.dart';
 import 'package:prana_mobile/domain/account/plan_entitlements.dart';
 import 'package:prana_mobile/runtime/vhf/live_controller.dart';
@@ -11,26 +10,15 @@ class StationRuntimeState {
     this.station,
     this.online = false,
     this.apiOnline = false,
-    this.telemetry,
     this.viewOnly = false,
   });
   final StationModel? station;
   final bool online;
   final bool apiOnline;
-  final TelemetrySnapshot? telemetry;
 
   /// A remote operator holds the control lease. Everything stays readable;
   /// only the controls are withdrawn.
   final bool viewOnly;
-
-  StationRuntimeState withTelemetry(TelemetrySnapshot? sample) =>
-      StationRuntimeState(
-        station: station,
-        online: online,
-        apiOnline: apiOnline,
-        telemetry: sample,
-        viewOnly: viewOnly,
-      );
 }
 
 class StationSession extends ChangeNotifier {

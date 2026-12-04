@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prana_mobile/app/app.dart';
 import 'package:prana_mobile/app/di/auth_providers.dart';
 import 'package:prana_mobile/app/di/radio_providers.dart';
-import 'package:prana_mobile/app/di/telemetry_providers.dart';
 import 'package:prana_mobile/app/di/station_providers.dart';
 import 'package:prana_mobile/app/navigation/router.dart';
 import 'package:prana_mobile/domain/radio/tx/tx_phase.dart';
@@ -172,103 +171,94 @@ void main() {
     },
   );
 
-  testWidgets(
-    'real routes keep session, telemetry and draft; no Firebase access',
-    (tester) async {
-      tester.view.physicalSize = const Size(1024, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      var now = DateTime.now();
-      final store = DemoStore(clock: () => now, ticking: false);
-      await tester.pumpWidget(PreviewSession(onReset: () {}, store: store));
+  testWidgets('real routes keep session and draft; no Firebase access', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var now = DateTime.now();
+    final store = DemoStore(clock: () => now, ticking: false);
+    await tester.pumpWidget(PreviewSession(onReset: () {}, store: store));
+    await frames(tester);
+    final container = containerOf(tester);
+    final router = container.read(routerProvider);
+    expect(find.text('VINH Station'), findsOneWidget);
+    expect(find.text('Harbor Station'), findsOneWidget);
+    expect(() => container.read(authProvider), throwsA(isA<Exception>()));
+    expect(() => container.read(firestoreProvider), throwsA(isA<Exception>()));
+    router.go('/stations/demo-online/control');
+    await frames(tester);
+    final session = container.read(stationSessionProvider('demo-online'));
+    final subscriptions = store.projectionSubscriptions;
+    // 'control' is a saved link from before the Control tab was removed.
+    for (final page in ['live', 'history', 'settings', 'control']) {
+      router.replace('/stations/demo-online/$page');
       await frames(tester);
-      final container = containerOf(tester);
-      final router = container.read(routerProvider);
-      expect(find.text('VINH Station'), findsOneWidget);
-      expect(find.text('Harbor Station'), findsOneWidget);
-      expect(() => container.read(authProvider), throwsA(isA<Exception>()));
-      expect(
-        () => container.read(firestoreProvider),
-        throwsA(isA<Exception>()),
-      );
-      router.go('/stations/demo-online/control');
-      await frames(tester);
-      final session = container.read(stationSessionProvider('demo-online'));
-      final telemetry = container.read(
-        stationTelemetryControllerProvider('demo-online'),
-      );
-      final subscriptions = store.projectionSubscriptions;
-      for (final page in ['live', 'history', 'settings', 'control']) {
-        router.replace('/stations/demo-online/$page');
-        await frames(tester);
-        expect(
-          container.read(stationSessionProvider('demo-online')),
-          same(session),
-        );
-        expect(
-          container.read(stationTelemetryControllerProvider('demo-online')),
-          same(telemetry),
-        );
-        expect(store.projectionSubscriptions, subscriptions);
-        expect(store.commandCount, 0);
-        expect(tester.takeException(), isNull);
-      }
-      await container.read(appThemeModeProvider).setDarkMode(true);
-      await container.read(appLocaleProvider).setLocale('vi');
-      await frames(tester);
-      expect(container.read(routerProvider), same(router));
       expect(
         container.read(stationSessionProvider('demo-online')),
         same(session),
       );
-      await container
-          .read(apiProvider)
-          .setDesiredState('demo-online', running: true);
-      await frames(tester);
-      router.replace('/stations/demo-online/live');
-      await frames(tester);
-      session.tx.startRecording();
-      await frames(tester, 2);
-      expect(session.tx.state.phase, TxPhase.recording);
-      await tester.tap(find.text('Control').first);
-      await frames(tester, 12);
-      expect(session.tx.state.phase, TxPhase.reviewReady);
-      expect(find.byType(BottomSheet), findsNothing);
-      final draft = session.tx.state.draft!;
-      expect(store.drafts[draft.id]!.status, 'review_ready');
-      router.replace('/stations/demo-online/live');
-      await frames(tester);
-      await tester.enterText(find.byType(TextField).last, 'Edited preview');
-      router.pop();
-      await frames(tester);
-      router.replace('/stations/demo-online/settings');
-      await frames(tester);
-      expect(session.tx.state.draft!.id, draft.id);
-      final confirmed = session.tx.confirmTransmission('Edited preview');
-      await frames(tester, 2);
-      now = now.add(const Duration(seconds: 3));
-      store.tick();
-      await frames(tester, 12);
-      expect(session.tx.state.phase, TxPhase.transmitting);
-      now = now.add(const Duration(seconds: 4));
-      store.tick();
-      await frames(tester, 12);
-      await confirmed;
-      expect(store.drafts[draft.id]!.status, 'completed');
-      expect(store.commandCount, 1);
-      router.go('/account');
-      await frames(tester);
+      expect(store.projectionSubscriptions, subscriptions);
+      expect(store.commandCount, 0);
       expect(tester.takeException(), isNull);
-      await container.read(authenticationServiceProvider).signOut();
-      await frames(tester);
-      expect(find.text('Phiên demo đã kết thúc'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(store.disposed, isTrue);
-      expect(store.projectionSubscriptions, 0);
-    },
-  );
+    }
+    await container.read(appThemeModeProvider).setDarkMode(true);
+    await container.read(appLocaleProvider).setLocale('vi');
+    await frames(tester);
+    expect(container.read(routerProvider), same(router));
+    expect(
+      container.read(stationSessionProvider('demo-online')),
+      same(session),
+    );
+    await container
+        .read(apiProvider)
+        .setDesiredState('demo-online', running: true);
+    await frames(tester);
+    router.replace('/stations/demo-online/live');
+    await frames(tester);
+    session.tx.startRecording();
+    await frames(tester, 2);
+    expect(session.tx.state.phase, TxPhase.recording);
+    // Leaving Live ends the recording into review.
+    await tester.tap(find.byKey(const ValueKey('live-history-button')));
+    await frames(tester, 12);
+    expect(session.tx.state.phase, TxPhase.reviewReady);
+    expect(find.byType(BottomSheet), findsNothing);
+    final draft = session.tx.state.draft!;
+    expect(store.drafts[draft.id]!.status, 'review_ready');
+    router.replace('/stations/demo-online/live');
+    await frames(tester);
+    await tester.enterText(find.byType(TextField).last, 'Edited preview');
+    router.pop();
+    await frames(tester);
+    router.replace('/stations/demo-online/settings');
+    await frames(tester);
+    expect(session.tx.state.draft!.id, draft.id);
+    final confirmed = session.tx.confirmTransmission('Edited preview');
+    await frames(tester, 2);
+    now = now.add(const Duration(seconds: 3));
+    store.tick();
+    await frames(tester, 12);
+    expect(session.tx.state.phase, TxPhase.transmitting);
+    now = now.add(const Duration(seconds: 4));
+    store.tick();
+    await frames(tester, 12);
+    await confirmed;
+    expect(store.drafts[draft.id]!.status, 'completed');
+    expect(store.commandCount, 1);
+    router.go('/account');
+    await frames(tester);
+    expect(tester.takeException(), isNull);
+    await container.read(authenticationServiceProvider).signOut();
+    await frames(tester);
+    expect(find.text('Phiên demo đã kết thúc'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(store.disposed, isTrue);
+    expect(store.projectionSubscriptions, 0);
+  });
 
   testWidgets('reset creates a clean demo and preserves locale/theme', (
     tester,

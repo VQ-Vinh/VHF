@@ -9,79 +9,19 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
-  String get steeringWheel => 'Vô lăng mô phỏng';
-
-  @override
-  String get steeringLeft => 'Trái';
-
-  @override
-  String get steeringRight => 'Phải';
-
-  @override
-  String get steeringStraight => 'Thẳng';
-
-  @override
-  String get steeringCenter => 'Về giữa';
-
-  @override
-  String get steeringAuto => 'Tự động — mô phỏng';
-
-  @override
   String get moduleDevices => 'Thiết bị';
-
-  @override
-  String get modulePending => 'Chưa tích hợp';
 
   @override
   String get stationUnavailable => 'Station không còn khả dụng';
 
   @override
-  String get speed => 'Tốc độ';
-
-  @override
-  String get depth => 'Độ sâu';
-
-  @override
-  String get heading => 'Hướng';
-
-  @override
   String get position => 'Vị trí';
-
-  @override
-  String get control => 'Điều khiển';
-
-  @override
-  String get auto => 'Tự động';
-
-  @override
-  String get manual => 'Thủ công';
 
   @override
   String get stationOnline => 'Station Online';
 
   @override
   String get stationOffline => 'Station Offline';
-
-  @override
-  String get telemetryMock => 'Telemetry mô phỏng';
-
-  @override
-  String get controlMock => 'Mô phỏng — chưa kết nối phần cứng';
-
-  @override
-  String get mapMockNotice => 'Mô phỏng — không dùng dẫn đường';
-
-  @override
-  String get telemetryMissing => 'Telemetry mô phỏng — chờ dữ liệu';
-
-  @override
-  String get telemetryFresh => 'Telemetry mô phỏng — đang cập nhật';
-
-  @override
-  String get telemetryStale => 'Telemetry mô phỏng — dữ liệu cũ';
-
-  @override
-  String get telemetryError => 'Telemetry mô phỏng — lỗi dữ liệu';
 
   @override
   String get start => 'Bắt đầu';
@@ -794,18 +734,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get simulatedShort => 'MÔ PHỎNG';
-
-  @override
-  String get telemetryUpdatedAt => 'Cập nhật lúc';
-
-  @override
-  String get gpsPosition => 'Vị trí GPS';
-
-  @override
-  String get source => 'Nguồn';
-
-  @override
-  String get sourceSimulated => 'Mô phỏng';
 
   @override
   String get errorPairingInvalid => 'Pairing ID hoặc mã tạm thời không đúng.';

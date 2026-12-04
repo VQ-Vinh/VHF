@@ -1,8 +1,6 @@
 import 'package:prana_mobile/l10n/app_localizations.dart';
 import 'package:prana_mobile/features/station/history/history_screen.dart';
 import 'package:prana_mobile/domain/radio/tx/tx_phase.dart';
-import 'package:prana_mobile/app/di/telemetry_providers.dart';
-import 'telemetry_instruments_test.dart' show TestTelemetry;
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -89,8 +87,9 @@ class _History implements HistoryRepository {
 
 void main() {
   for (final (running, initialPage) in [
-    (false, 'control'),
-    (true, 'control'),
+    (false, 'live'),
+    (true, 'live'),
+    // A saved link from before the Control tab was removed opens Live.
     (false, 'control'),
     (false, 'history'),
     (false, 'settings'),
@@ -144,7 +143,6 @@ void main() {
         );
         final recorder = TestRecorder();
         var recorderCreations = 0;
-        final telemetry = TestTelemetry();
         final txRepository = FakeTxRepository(processingDelay: Duration.zero);
         final speech = _Speech();
         final results = StreamController<List<TranslationResult>>.broadcast();
@@ -187,7 +185,6 @@ void main() {
               speechEngineProvider.overrideWithValue(speech),
               sourceAudioEngineProvider.overrideWithValue(_Audio()),
               historyRepositoryProvider.overrideWithValue(_History()),
-              telemetryRepositoryProvider.overrideWithValue(telemetry),
             ],
             child: MaterialApp.router(
               theme: PranaTheme.light(),
@@ -222,90 +219,37 @@ void main() {
           await settlePage();
         }
 
+        // Live is the only primary page; History and Settings open from it.
+        final onLive = find.byKey(const ValueKey('live-history-button'));
         Future<void> openPage(String page) async {
-          while (find
-              .byKey(const ValueKey('station-tab-control'))
-              .evaluate()
-              .isEmpty) {
+          while (onLive.evaluate().isEmpty) {
             await backPage();
           }
-          if (page == 'history') {
-            await tester.tap(find.byKey(const ValueKey('station-tab-live')));
-            await settlePage();
-          }
+          if (page == 'live') return;
           final finder = find.byKey(
-            ValueKey(switch (page) {
-              'history' => 'live-history-button',
-              'settings' => 'station-settings-button',
-              _ => 'station-tab-$page',
-            }),
+            ValueKey(
+              page == 'history'
+                  ? 'live-history-button'
+                  : 'station-settings-button',
+            ),
           );
           await tester.ensureVisible(finder);
           await tester.tap(finder);
           await settlePage();
         }
 
-        if (initialPage != 'control') {
-          expect(
-            find.byKey(const ValueKey('station-tab-control')),
-            findsNothing,
-          );
+        if (initialPage == 'history' || initialPage == 'settings') {
+          expect(onLive, findsNothing);
           await backPage();
           expect(
             router.routeInformationProvider.value.uri.path,
-            initialPage == 'history'
-                ? '/stations/s/live'
-                : '/stations/s/control',
+            '/stations/s/live',
           );
         }
-        await openPage('control');
-        expect(
-          find.byKey(const ValueKey('station-tab-control')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('station-tab-control')),
-          findsOneWidget,
-        );
-        expect(find.byKey(const ValueKey('station-tab-live')), findsOneWidget);
-        expect(find.byKey(const ValueKey('station-tab-history')), findsNothing);
-        expect(
-          find.byKey(const ValueKey('station-tab-settings')),
-          findsNothing,
-        );
-        expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
-        await openPage('settings');
-        expect(find.byKey(const ValueKey('station-tab-control')), findsNothing);
-        await backPage();
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          '/stations/s/control',
-        );
-        await openPage('control');
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('steering-right')),
-        );
-        await tester.tap(find.byKey(const ValueKey('steering-right')));
-        await tester.pump();
-        expect(
-          tester
-              .widget<Text>(find.byKey(const ValueKey('steering-angle')))
-              .data,
-          contains('5°'),
-        );
-        await openPage('settings');
-        await backPage();
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          '/stations/s/control',
-        );
-        expect(
-          tester
-              .widget<Text>(find.byKey(const ValueKey('steering-angle')))
-              .data,
-          contains('5°'),
-        );
         await openPage('live');
+        expect(onLive, findsOneWidget);
+        // One primary page: no tab strip.
+        expect(find.byKey(const ValueKey('station-tab-live')), findsNothing);
         expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
         await openPage('settings');
         await backPage();
@@ -313,7 +257,6 @@ void main() {
           router.routeInformationProvider.value.uri.path,
           '/stations/s/live',
         );
-        await openPage('control');
 
         results.add([]);
         await tester.pump();
@@ -335,7 +278,7 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(speech.spoken, ['New RX result']);
-        for (final tab in ['live', 'control', 'history', 'settings', 'live']) {
+        for (final tab in ['live', 'history', 'settings', 'live']) {
           await openPage(tab);
           for (var i = 0; i < 4; i++) {
             await tester.pump(const Duration(milliseconds: 100));
@@ -382,11 +325,11 @@ void main() {
           });
           await backPage();
         }
-        expect(telemetry.watches, 1);
         if (running) {
           session.tx.startRecording();
           await tester.pump(const Duration(milliseconds: 200));
-          await tester.tap(find.byKey(const ValueKey('station-tab-control')));
+          // Leaving Live ends the recording into review.
+          await tester.tap(onLive);
           for (var i = 0; i < 5; i++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
@@ -437,7 +380,7 @@ void main() {
             'Edited translation',
           );
           await session.tx.confirmTransmission('Duplicate');
-          await tester.tap(find.byKey(const ValueKey('station-tab-control')));
+          await tester.tap(onLive);
           await tester.pump(const Duration(milliseconds: 100));
           expect(session.tx.state.phase, TxPhase.processing);
           await tester.pump(const Duration(milliseconds: 900));
@@ -449,7 +392,7 @@ void main() {
           expect(session.tx.state.phase, TxPhase.completed);
           expect(txRepository.lastConfirmedTranslation, 'Edited translation');
         }
-        if (!running && initialPage == 'control') {
+        if (!running && initialPage == 'live') {
           for (final size in [
             const Size(320, 800),
             const Size(375, 800),
@@ -477,7 +420,7 @@ void main() {
                   isNull,
                   reason: '$size / $scale / $locale',
                 );
-                for (final tab in ['control', 'live', 'history', 'settings']) {
+                for (final tab in ['live', 'history', 'settings']) {
                   await openPage(tab);
                   await tester.pump(const Duration(milliseconds: 200));
                   await tester.pump();
@@ -486,45 +429,6 @@ void main() {
                     isNull,
                     reason: '$tab / $size / $scale / $locale',
                   );
-                  if (tab == 'control' || tab == 'live') {
-                    final where = 'tabs on $tab / $size / $scale / $locale';
-                    final tabs = [
-                      for (final key in const ['control', 'live'])
-                        tester.getRect(
-                          find.byKey(ValueKey('station-tab-$key')),
-                        ),
-                    ];
-                    final frame = tester.getRect(
-                      find.byType(IndexedStack).first,
-                    );
-                    final span = tabs.last.right - tabs.first.left;
-                    // Equal tabs that never stop short of the frame's right
-                    // edge; when they fit, they run edge to edge exactly.
-                    for (final cell in tabs.skip(1)) {
-                      expect(
-                        cell.width,
-                        closeTo(tabs.first.width, .5),
-                        reason: where,
-                      );
-                    }
-                    expect(
-                      span,
-                      greaterThanOrEqualTo(frame.width - .5),
-                      reason: where,
-                    );
-                    if (span <= frame.width + .5) {
-                      expect(
-                        tabs.first.left,
-                        closeTo(frame.left, .5),
-                        reason: where,
-                      );
-                      expect(
-                        tabs.last.right,
-                        closeTo(frame.right, .5),
-                        reason: where,
-                      );
-                    }
-                  }
                 }
               }
             }
@@ -540,7 +444,7 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = 1;
         tester.platformDispatcher.localesTestValue = const [Locale('en')];
         await tester.pump();
-        await openPage('control');
+        await openPage('live');
         await tester.tap(find.byKey(const ValueKey('workspace-back')));
         for (var i = 0; i < 5; i++) {
           await tester.pump(const Duration(milliseconds: 100));
@@ -557,7 +461,6 @@ void main() {
           find.byType(StationWorkspaceScreen, skipOffstage: false),
           findsNothing,
         );
-        expect(telemetry.stream.hasListener, false);
         expect(recorder.disposals, 0);
         results.add([
           TranslationResult(
@@ -612,7 +515,6 @@ void main() {
         await projectionChanges.close();
         await authChanges.close();
         await results.close();
-        await telemetry.stream.close();
       },
     );
   }

@@ -120,6 +120,10 @@ final stationSessionProvider = ChangeNotifierProvider.autoDispose
       sync();
       return session;
     });
+final stationRuntimeStateProvider = Provider.autoDispose
+    .family<StationRuntimeState, String>(
+      (ref, id) => ref.watch(stationSessionProvider(id)).state,
+    );
 final liveUxControllerProvider = Provider.autoDispose
     .family<LiveUxController, String>(
       (ref, stationId) => ref.watch(stationSessionProvider(stationId)).rx,
