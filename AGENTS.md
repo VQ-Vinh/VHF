@@ -115,7 +115,7 @@ scope.
   ratios, whole-component scaling, and pixel offsets used to force alignment.
   Fixed values remain appropriate for borders, radii, icons, touch targets,
   padding, gaps, compact controls, and intentional bounded graphics such as a
-  map or steering wheel.
+  waveform or level meter.
 - Let localized text and accessibility text scaling determine height. Prefer
   wrapping or vertical reflow over ellipsis, clipping, shrinking an entire
   component, or horizontal scrolling. Inputs and actions must remain inside the

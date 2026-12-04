@@ -50,6 +50,21 @@ state vẫn running. Raspberry Pi dùng GPIO17 active-high với key-up 400 ms, 
 300 ms và watchdog tuyệt đối 122 giây; Laptop dùng manual PTT. Hệ thống chưa có
 channel-busy sensing.
 
+### Các lớp của Station RX
+
+Mỗi file một việc, để host khác (ví dụ một service của UlmoOS) dùng lại từng lớp:
+
+| Module | Việc | Phụ thuộc |
+| --- | --- | --- |
+| `prana_linux/audio/alsa.py` `AlsaArecordBackend` | Đọc PCM từ `arecord -D hw:X,Y` (USB SoundCard), đẩy từng frame cho callback | ALSA; tên cũ `PulseBackend` vẫn import được |
+| `prana_core/pipeline/segmenter.py` `SpeechSegmenter` | Gom frame đã phân loại VAD thành đoạn thoại; cắt cứng theo `max_segment_duration_ms` | Chỉ numpy, không thread, không I/O |
+| `prana_core/pipeline/orchestrator.py` `PipelineOrchestrator` | Vòng đời RX: capture → VAD → segmenter → hàng đợi → `SegmentProcessor` (lưu WAV, gửi API) | `AudioBackend`, `BackendClient` được truyền vào |
+| `prana_core/station/runtime.py` `StationRuntime` | Poll desired state, bật/tắt RX, đổi thiết bị, heartbeat, công bố capability | Orchestrator, `StationApiClient` |
+| `prana_core/station/tx_worker.py` `TxWorker` | Toàn bộ TX: claim job, tạm dừng RX, PTT, phát WAV, watchdog | Tách riêng; RX không cần TX để chạy |
+
+Muốn thay nguồn audio thì viết một `AudioBackend` mới; muốn dùng lại cách cắt
+đoạn thoại mà không cần Cloud thì dùng thẳng `SpeechSegmenter`.
+
 Client không chứa service-account JSON và không gọi Vertex AI hoặc Cloud Storage
 trực tiếp. Firebase Web API key/OAuth client ID trong Windows hoặc Android là
 định danh public; mọi quyền nghiệp vụ vẫn cần Firebase token hoặc station signature.
@@ -75,6 +90,6 @@ credential, activation label và runtime storage không được commit.
 
 ## Android Station Workspace
 
-Android composition lives in `apps/android/lib/app/di/`. SDK-free contracts/models live in `domain/`, API/Firestore/audio adapters in `data/`, and phone-side RX command/TX/speech lifecycle in `runtime/`. Runtime never imports feature UI. Station tabs observe one selected uid/Station session; remote capture and VAD remain in Python. Dashboard depends on `TelemetryRepository`, injected with a mock implementation; it has no desired-state/hardware control.
+Android composition lives in `apps/android/lib/app/di/`. SDK-free contracts/models live in `domain/`, API/Firestore/audio adapters in `data/`, and phone-side RX command/TX/speech lifecycle in `runtime/`. Runtime never imports feature UI. Station pages (Live, History, Settings) observe one selected uid/Station session; remote capture and VAD remain in Python. The app carries VHF only: there is no telemetry, steering or instrument surface.
 
 The [per-file migration and validation record](android-workspace-migration.md) documents ownership and current evidence.

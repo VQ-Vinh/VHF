@@ -1,5 +1,10 @@
 # Responsive UI audit and verification
 
+> **Đã gỡ (2026-12):** tab Control/Dashboard, telemetry mô phỏng (Speed, Depth,
+> Heading, GPS, bản đồ, vô lăng) và các thẻ "Speed Device / Device 3 / Device 4"
+> đã bị xoá khỏi Android và Windows Console để app chỉ còn VHF. Phần dưới là
+> bản ghi lịch sử; các file `dashboard`/`control`/`telemetry` nhắc tới không còn tồn tại.
+
 Scope: PRANA Admin Web and Flutter Android only. Windows/Linux apps, runtime, API contracts and hardware remain unchanged.
 
 ## Audit before layout edits

@@ -26,9 +26,8 @@ vẫn hoạt động, nhưng debugging nâng cao cần Dart Debug extension. C�
 
 ## Màn hình và thao tác
 
-- Hai Station: VINH online/idle và Harbor offline. Dashboard đã được gộp vào
-  Control trong source hiện tại; preview giữ nguyên Control và Live VHF,
-  gồm instrument, bản đồ, tọa độ và vô lăng. Link `/dashboard` vẫn về Control.
+- Hai Station: VINH online/idle và Harbor offline. Vào Station là thẳng Live VHF;
+  History và Settings mở từ Live. Link cũ `/control` và `/dashboard` về Live.
 - START/STOP chỉ đổi trạng thái demo. Khi running, mỗi 5 giây có một RX mới;
   Live và History dùng chung dữ liệu. History RX/TX có mẫu hôm nay và hai ngày trước.
 - HTT: bật START rồi giữ nút thu, nhả để tạo draft. Confirm mô phỏng queued,
@@ -59,8 +58,8 @@ Mobile `main.dart` không thay đổi và không import preview.
 | `domain/radio/history_audio_engine.dart` | Interface phát History được inject |
 | `data/radio/history_audio.dart` | Adapter native giữ download, file tạm, audio và cleanup ngoài widget |
 
-Preview dùng stream từ kho demo thay cho live polling HTTP; telemetry giữ mock
-repository/controller hiện có. Chuyển tab giữ cùng runtime, recorder và subscription.
+Preview dùng stream từ kho demo thay cho live polling HTTP. Chuyển trang giữ cùng
+runtime, recorder và subscription.
 History Screen sở hữu một player; rời tab/đóng widget hủy playback. Account dùng
 AuthenticationService cho link Google, reset password và resend verification.
 Router chỉ thêm điểm inject cho màn sign-in/pairing, không nhân bản bảng route.
@@ -80,7 +79,7 @@ flutter build web --target lib/main_preview.dart --no-pub --no-web-resources-cdn
 ```
 
 `preview_test.dart` kiểm tra shared store, Settings/Country/plan, persistence,
-route/runtime/telemetry identity, HTT qua tab, TX, sign out/reset, late Future
+route/runtime identity, HTT qua trang, TX, sign out/reset, late Future
 và cleanup. Firebase/Firestore bị chặn; API là adapter không tạo Dio.
 `preview_layout_test.dart` render sáu màn qua widths 320/375/390/400/430/768/1024/1920
 và 800×360; EN/VI, sáng/tối, chữ 1×/1.5×/2×. Kiểm tra exception layout và text clipping.
