@@ -160,7 +160,7 @@ treo. Hệ thống hiện chưa có channel-busy sensing.
 | `services/prana_admin/` | Admin service được bảo vệ bằng IAP |
 | `infra/terraform/` | Google Cloud infrastructure và Firebase rules |
 | `tests/` | Test theo core, platform, service, packaging và conventions |
-| `docs/` | Kiến trúc, vận hành và kịch bản kiểm thử |
+| `docs/` | Kiến trúc, vận hành, kịch bản kiểm thử; sơ đồ (`diagrams/`), báo cáo Word (`word/`) và catalog (`brochure/`) |
 
 ## Phát triển
 
@@ -201,6 +201,9 @@ thay đổi UI thông thường; chỉ build khi kiểm tra release/package/devi
 | CI/CD và môi trường triển khai | [CI/CD](docs/operations/cicd.md) |
 | Đưa Pi Station vào image UlmoOS (CM4) | [Tích hợp OS](docs/operations/os-integration.md) |
 | Kịch bản kiểm thử hệ thống | [Staging E2E](docs/testing/staging-e2e-guide.md) |
+| Sơ đồ đi dây VHF → K-28 → USB SoundCard → Raspberry Pi 4 | [Sơ đồ](docs/diagrams/README.md) |
+| Khả thi mạch line out tự thiết kế | [Đánh giá khả thi](docs/hardware/line-out-pcb-feasibility.md) |
+| Báo cáo kỹ thuật ULMO và catalog sản phẩm | [Báo cáo Word](docs/word/README.md), [Catalog](docs/brochure/README.md) |
 
 ## Đóng góp
 
