@@ -20,6 +20,7 @@ from prana_core.station.client import (
 from prana_core.backend.client import BackendApiError
 from prana_core.station.identity import StationIdentity
 from prana_core.station.runtime import StationRuntime
+from prana_core.station.tx_worker import TxWorker
 from prana_core.audio.capabilities import normalize_audio_devices
 from prana_core.station.commands import provision_station
 from prana_core.station.label import (
@@ -40,6 +41,11 @@ class DictStore:
 
     def set(self, key, value):
         self.values[key] = value
+
+
+def idle_tx() -> SimpleNamespace:
+    """Stand-in for a TxWorker with no job, for RX-only runtime tests."""
+    return SimpleNamespace(active=False, desired_running=False, device_id="")
 
 
 def tx_wav(seconds: float = 0.1) -> bytes:
@@ -80,6 +86,7 @@ class StationModeTests(unittest.TestCase):
                 self.published = payload
 
         runtime = StationRuntime.__new__(StationRuntime)
+        runtime._tx = idle_tx()
         runtime.config = SimpleNamespace(
             general=SimpleNamespace(data_dir=Path("data")),
         )
@@ -217,13 +224,17 @@ class StationModeTests(unittest.TestCase):
                 return True
 
         runtime = StationRuntime.__new__(StationRuntime)
+        runtime._tx = idle_tx()
         runtime.config = SimpleNamespace(
             translation=SimpleNamespace(target_language="en"),
+            audio=SimpleNamespace(capture_mode="device", device_index=-1),
             storage=SimpleNamespace(local=SimpleNamespace(timezone="")),
         )
         runtime.orchestrator = Orchestrator()
         runtime.observed_generation = 0
         runtime.retry_generation = 0
+        runtime._device_indices = {}
+        runtime._last_capability_refresh_generation = 0
 
         runtime._apply({
             "running": True,
@@ -269,6 +280,7 @@ class StationModeTests(unittest.TestCase):
                 self.state = PipelineState.STOPPING
 
         runtime = StationRuntime.__new__(StationRuntime)
+        runtime._tx = idle_tx()
         runtime.client = Client()
         runtime.orchestrator = Orchestrator()
         runtime._provisioning_notice_shown = False
@@ -290,6 +302,7 @@ class StationModeTests(unittest.TestCase):
                 return False
 
         runtime = StationRuntime.__new__(StationRuntime)
+        runtime._tx = idle_tx()
         runtime.config = SimpleNamespace(
             translation=SimpleNamespace(target_language="en"),
             audio=SimpleNamespace(capture_mode="device", device_index=1),
@@ -326,6 +339,7 @@ class StationModeTests(unittest.TestCase):
                 return False
 
         runtime = StationRuntime.__new__(StationRuntime)
+        runtime._tx = idle_tx()
         runtime.config = SimpleNamespace(
             translation=SimpleNamespace(target_language="en"),
             audio=SimpleNamespace(capture_mode="device", device_index=4),
@@ -370,6 +384,7 @@ class StationModeTests(unittest.TestCase):
                 return False
 
         runtime = StationRuntime.__new__(StationRuntime)
+        runtime._tx = idle_tx()
         runtime.config = SimpleNamespace(
             translation=SimpleNamespace(target_language="en"),
             audio=SimpleNamespace(capture_mode="device", device_index=1),
@@ -415,6 +430,7 @@ class StationModeTests(unittest.TestCase):
                 return {"startup_error": "AUDIO_INPUT_DEVICE_NOT_FOUND"}
 
         runtime = StationRuntime.__new__(StationRuntime)
+        runtime._tx = idle_tx()
         runtime.config = SimpleNamespace(
             translation=SimpleNamespace(target_language="en"),
             audio=SimpleNamespace(capture_mode="device", device_index=1),
@@ -472,7 +488,7 @@ class StationModeTests(unittest.TestCase):
             updates = []
 
             def claim_tx_job(self):
-                runtime._stop_tx.set()  # one TX loop iteration only
+                runtime._tx.stop_event.set()  # one TX loop iteration only
                 return {"id": "job-1"}
 
             def download_tx_audio(self, _job_id, _kind):
@@ -482,6 +498,7 @@ class StationModeTests(unittest.TestCase):
                 self.updates.append((job_id, status, error))
 
         runtime = StationRuntime.__new__(StationRuntime)
+        runtime._tx = idle_tx()
         runtime.config = SimpleNamespace(
             translation=SimpleNamespace(target_language="en"),
             audio=SimpleNamespace(capture_mode="device", device_index=-1),
@@ -489,19 +506,17 @@ class StationModeTests(unittest.TestCase):
         )
         runtime.client = Client()
         runtime.orchestrator = Orchestrator()
-        runtime.observed_generation = 0
-        runtime.retry_generation = 0
         runtime._device_indices = {}
         runtime._last_capability_refresh_generation = 0
-        runtime._failed_audio_generation = -1
-        runtime._last_start_attempt = None
-        runtime._station_error = None
-        runtime._ptt_controller = SimpleNamespace(ready=True, error=None)
-        runtime._stop_tx = threading.Event()
-        runtime._tx_active = False
-        runtime._tx_state = "idle"
-        runtime._tx_job_id = ""
-        runtime._tx_error = None
+        runtime._tx = TxWorker(
+            runtime.config,
+            runtime.client,
+            runtime.orchestrator,
+            lambda: None,
+            SimpleNamespace(ready=True, error=None),
+            device_indices=lambda: runtime._device_indices,
+            on_rx_broken=runtime._allow_rx_restart,
+        )
         desired = {
             "running": True,
             "target_language": "en",
@@ -514,7 +529,7 @@ class StationModeTests(unittest.TestCase):
         self.assertEqual(runtime.orchestrator.state, PipelineState.RUNNING)
         self.assertEqual(runtime.observed_generation, 3)
 
-        runtime._tx_loop()
+        runtime._tx.run()
         self.assertEqual(runtime.orchestrator.state, PipelineState.ERROR)
         self.assertEqual(Client.updates[-1][1], "failed")
 
@@ -523,22 +538,37 @@ class StationModeTests(unittest.TestCase):
         self.assertEqual(runtime.orchestrator.starts, 2)
         self.assertEqual(runtime.orchestrator.state, PipelineState.RUNNING)
 
+
+def tx_worker(ptt=None, player=None, config=None) -> TxWorker:
+    return TxWorker(
+        config,
+        client=None,
+        orchestrator=None,
+        audio_backend_factory=lambda: player,
+        ptt_controller=ptt,
+        device_indices=dict,
+        on_rx_broken=lambda: None,
+    )
+
+
+class TxWorkerTests(unittest.TestCase):
     def test_tx_files_share_rx_style_filename_and_date_tree(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            runtime = StationRuntime.__new__(StationRuntime)
-            runtime.config = SimpleNamespace(
-                storage=SimpleNamespace(
-                    local=SimpleNamespace(
-                        tx_source_dir=str(root / "TX" / "source"),
-                        tx_output_dir=str(root / "TX" / "output"),
-                        tx_result_dir=str(root / "TX" / "results"),
+            worker = tx_worker(
+                config=SimpleNamespace(
+                    storage=SimpleNamespace(
+                        local=SimpleNamespace(
+                            tx_source_dir=str(root / "TX" / "source"),
+                            tx_output_dir=str(root / "TX" / "output"),
+                            tx_result_dir=str(root / "TX" / "results"),
+                        )
                     )
                 )
             )
             filename = "20260805_155923_0001.wav"
 
-            runtime._save_tx_files(
+            worker.save_files(
                 {"id": "job-1", "audio_filename": filename, "attempt": 1},
                 b"source",
                 b"output",
@@ -575,12 +605,9 @@ class StationModeTests(unittest.TestCase):
             def play_wav(self, output, device_index):
                 events.append(("play", output, device_index))
 
-        runtime = StationRuntime.__new__(StationRuntime)
-        runtime._ptt_controller = Ptt()
-        runtime._audio_backend_factory = lambda: Player()
         audio = tx_wav()
 
-        runtime._play_tx_audio(audio, 17)
+        tx_worker(Ptt(), Player()).play(audio, 17)
 
         self.assertEqual(
             events,
@@ -602,12 +629,8 @@ class StationModeTests(unittest.TestCase):
                 events.append("play")
                 raise RuntimeError("speaker failed")
 
-        runtime = StationRuntime.__new__(StationRuntime)
-        runtime._ptt_controller = Ptt()
-        runtime._audio_backend_factory = lambda: Player()
-
         with self.assertRaisesRegex(RuntimeError, "speaker failed"):
-            runtime._play_tx_audio(tx_wav(), -1)
+            tx_worker(Ptt(), Player()).play(tx_wav(), -1)
 
         self.assertEqual(events, ["ptt-high", "play", "ptt-low"])
 
@@ -626,12 +649,8 @@ class StationModeTests(unittest.TestCase):
             def play_wav(self, output, device_index):
                 events.append("play")
 
-        runtime = StationRuntime.__new__(StationRuntime)
-        runtime._ptt_controller = Ptt()
-        runtime._audio_backend_factory = lambda: Player()
-
         with self.assertRaisesRegex(RuntimeError, "gpio failed"):
-            runtime._play_tx_audio(tx_wav(), -1)
+            tx_worker(Ptt(), Player()).play(tx_wav(), -1)
 
         self.assertEqual(events, ["ptt-high-failed", "ptt-low"])
 
@@ -651,20 +670,20 @@ class StationModeTests(unittest.TestCase):
                 stop_event.wait(5)
                 events.append("stopped")
 
-        runtime = StationRuntime.__new__(StationRuntime)
-        runtime.config = SimpleNamespace(
-            ptt=SimpleNamespace(
-                watchdog_seconds=0.05,
-                key_up_delay_ms=0,
-                tail_delay_ms=0,
-            )
+        worker = tx_worker(
+            Ptt(),
+            Player(),
+            config=SimpleNamespace(
+                ptt=SimpleNamespace(
+                    watchdog_seconds=0.05,
+                    key_up_delay_ms=0,
+                    tail_delay_ms=0,
+                )
+            ),
         )
-        runtime._stop_tx = threading.Event()
-        runtime._ptt_controller = Ptt()
-        runtime._audio_backend_factory = lambda: Player()
 
         with self.assertRaisesRegex(RuntimeError, "TX_PLAYBACK_TIMEOUT"):
-            runtime._play_tx_audio(tx_wav(), -1)
+            worker.play(tx_wav(), -1)
 
         self.assertEqual(events[0:2], ["ptt-high", "play"])
         self.assertIn("stopped", events)
@@ -678,12 +697,8 @@ class StationModeTests(unittest.TestCase):
             def release(self):
                 raise AssertionError("PTT was never asserted")
 
-        runtime = StationRuntime.__new__(StationRuntime)
-        runtime._ptt_controller = Ptt()
-        runtime._audio_backend_factory = lambda: None
-
         with self.assertRaisesRegex(RuntimeError, "TX_OUTPUT_TOO_LONG"):
-            runtime._play_tx_audio(tx_wav(120.01), -1)
+            tx_worker(Ptt()).play(tx_wav(120.01), -1)
 
 
 if __name__ == "__main__":

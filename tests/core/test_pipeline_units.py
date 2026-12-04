@@ -25,6 +25,7 @@ try:
     from prana_core.backend.client import BackendApiError
     from prana_core.pipeline.models import ProcessingResult
     from prana_core.pipeline.segment_processor import SegmentJob, SegmentProcessor
+    from prana_core.pipeline.segmenter import SpeechSegmenter
     from prana_core.vad.base import VADState
 
     PIPELINE_AVAILABLE = True
@@ -87,25 +88,52 @@ class AudioUtilsTests(unittest.TestCase):
         )
         orchestrator._session = FakeSession()
         orchestrator._job_queue = queue.Queue()
-        orchestrator._vad_buffer = [np.arange(310, dtype=np.int16)]
-        orchestrator._vad_sample_count = 310
-        orchestrator._samples_since_speech = 0
-        orchestrator._speech_frame_count = 16
+        segmenter = SpeechSegmenter(
+            SimpleNamespace(
+                max_segment_duration_ms=15000,
+                min_silence_duration_ms=1500,
+                min_speech_duration_ms=300,
+            ),
+            frame_size=2,
+        )
+        audio = np.arange(310, dtype=np.int16)
 
-        orchestrator._flush_max_duration_segments(10, VADState.SPEECH, 2)
+        for segment in segmenter.feed(audio, VADState.SPEECH, 10):
+            orchestrator._enqueue_audio_data(segment, 10)
 
         first = orchestrator._job_queue.get_nowait()
         second = orchestrator._job_queue.get_nowait()
+        self.assertTrue(orchestrator._job_queue.empty())
         self.assertEqual((first.sequence, second.sequence), (1, 2))
         self.assertEqual((first.target_language, second.target_language), ("vi", "vi"))
         self.assertEqual((len(first.audio_data), len(second.audio_data)), (150, 150))
-        self.assertEqual(orchestrator._vad_sample_count, 10)
+        self.assertEqual(segmenter.buffered_samples, 10)
+        self.assertTrue(segmenter.recording)
         np.testing.assert_array_equal(
-            np.concatenate(
-                [first.audio_data, second.audio_data, *orchestrator._vad_buffer]
-            ),
-            np.arange(310, dtype=np.int16),
+            np.concatenate([first.audio_data, second.audio_data]), audio[:300]
         )
+
+    def test_segmenter_emits_speech_after_silence_and_drops_short_bursts(self) -> None:
+        vad = SimpleNamespace(
+            max_segment_duration_ms=15000,
+            min_silence_duration_ms=200,
+            min_speech_duration_ms=200,
+        )
+        segmenter = SpeechSegmenter(vad, frame_size=10)  # 100 Hz: 2 frames = 200 ms
+        speech = np.ones(10, dtype=np.int16)
+        silence = np.zeros(10, dtype=np.int16)
+
+        emitted = []
+        for frame, state in [(speech, VADState.SPEECH)] * 3 + [(silence, VADState.SILENCE)] * 2:
+            emitted += segmenter.feed(frame, state, 100)
+        self.assertEqual([len(segment) for segment in emitted], [50])
+        self.assertFalse(segmenter.recording)
+
+        emitted = []
+        for frame, state in [(speech, VADState.SPEECH)] + [(silence, VADState.SILENCE)] * 2:
+            emitted += segmenter.feed(frame, state, 100)
+        self.assertEqual(emitted, [])
+        self.assertEqual(segmenter.buffered_samples, 0)
 
 @unittest.skipUnless(PIPELINE_AVAILABLE, "client audio dependencies are not installed")
 class PipelineStructureTests(unittest.TestCase):
@@ -130,6 +158,7 @@ class PipelineStructureTests(unittest.TestCase):
     def test_capture_worker_processes_pcm_frames_in_order(self) -> None:
         orchestrator = PipelineOrchestrator.__new__(PipelineOrchestrator)
         orchestrator._stop_event = threading.Event()
+        orchestrator._capture_stop_event = threading.Event()
         orchestrator._capture_queue = queue.Queue(maxsize=CAPTURE_QUEUE_FRAMES)
         orchestrator._capture_dropped_frames = 0
         observed = []
@@ -213,6 +242,7 @@ class PipelineStructureTests(unittest.TestCase):
     def test_restart_clears_worker_stop_event_before_start(self) -> None:
         orchestrator = PipelineOrchestrator.__new__(PipelineOrchestrator)
         orchestrator._stop_event = threading.Event()
+        orchestrator._capture_stop_event = threading.Event()
         calls = []
 
         def stop():
@@ -231,6 +261,7 @@ class PipelineStructureTests(unittest.TestCase):
     def test_stop_replaces_queue_before_a_later_restart(self) -> None:
         orchestrator = PipelineOrchestrator.__new__(PipelineOrchestrator)
         orchestrator._stop_event = threading.Event()
+        orchestrator._capture_stop_event = threading.Event()
         orchestrator._state_lock = threading.RLock()
         orchestrator._cleanup_timer = None
         orchestrator._recorder = None
