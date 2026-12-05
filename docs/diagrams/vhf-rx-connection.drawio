@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="drawio" version="26.0.0">
+  <diagram name="Kết nối hai lớp">
+    <mxGraphModel grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="layer-hw" value="Lớp 1 · Phần cứng" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#94A3B8;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;fontFamily=Times New Roman;fontSize=14;fontStyle=1;fontColor=#4B5563;container=1;pointerEvents=0;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="980" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="layer-sw" value="Lớp 2 · Phần mềm" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#94A3B8;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;fontFamily=Times New Roman;fontSize=14;fontStyle=1;fontColor=#4B5563;container=1;pointerEvents=0;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="240" width="980" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="vhf" value="&lt;b&gt;Máy VHF&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;ngõ ra loa / line-out&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#E8EEF7;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="layer-hw">
+          <mxGeometry x="30" y="50" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="soundcard" value="&lt;b&gt;USB SoundCard&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;ADC · USB Audio Class&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#E8EEF7;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="layer-hw">
+          <mxGeometry x="350" y="50" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cm4" value="&lt;b&gt;Raspberry Pi 4&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;UlmoOS · ALSA&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#E8EEF7;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="layer-hw">
+          <mxGeometry x="690" y="50" width="260" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="&lt;b&gt;App PRANA ELEX&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;Android / Operator Console&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#FFF4E5;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="layer-sw">
+          <mxGeometry x="30" y="50" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;PRANA API&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;Google Cloud Run&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#FFF4E5;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="layer-sw">
+          <mxGeometry x="350" y="50" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="station" value="&lt;b&gt;PRANA Station&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;service prana-station (trên Pi 4)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#EEF6EE;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=16;fontColor=#111827;" vertex="1" parent="layer-sw">
+          <mxGeometry x="690" y="50" width="260" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="storage" value="&lt;b&gt;VHF_Storage&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#4B5563&quot;&gt;WAV + JSON, giữ 14 ngày&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=10;fillColor=#F8FAFC;strokeColor=#1F4E79;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;fontColor=#111827;" vertex="1" parent="layer-sw">
+          <mxGeometry x="730" y="190" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e-vhf-sc" value="audio analog" style="edgeStyle=none;rounded=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;fontFamily=Times New Roman;fontSize=13;fontStyle=2;fontColor=#1F4E79;labelBackgroundColor=none;" edge="1" parent="1" source="vhf" target="soundcard">
+          <mxGeometry relative="1" as="geometry"><mxPoint as="offset" x="0" y="-14" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e-sc-cm4" value="USB 2.0 · PCM" style="edgeStyle=none;rounded=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;fontFamily=Times New Roman;fontSize=13;fontStyle=2;fontColor=#1F4E79;labelBackgroundColor=none;" edge="1" parent="1" source="soundcard" target="cm4">
+          <mxGeometry relative="1" as="geometry"><mxPoint as="offset" x="0" y="-14" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e-cm4-station" value="arecord" style="edgeStyle=none;rounded=1;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;fontFamily=Times New Roman;fontSize=13;fontStyle=2;fontColor=#1F4E79;labelBackgroundColor=none;" edge="1" parent="1" source="cm4" target="station">
+          <mxGeometry relative="1" as="geometry"><mxPoint as="offset" x="34" y="0" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e-station-api" value="HTTPS: WAV" style="edgeStyle=none;rounded=1;html=1;exitX=0;exitY=0.3;entryX=1;entryY=0.3;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;fontFamily=Times New Roman;fontSize=13;fontStyle=2;fontColor=#1F4E79;labelBackgroundColor=none;" edge="1" parent="1" source="station" target="api">
+          <mxGeometry relative="1" as="geometry"><mxPoint as="offset" x="0" y="-14" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e-api-station" value="JSON kết quả" style="edgeStyle=none;rounded=1;html=1;exitX=1;exitY=0.7;entryX=0;entryY=0.7;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;fontFamily=Times New Roman;fontSize=13;fontStyle=2;fontColor=#1F4E79;labelBackgroundColor=none;" edge="1" parent="1" source="api" target="station">
+          <mxGeometry relative="1" as="geometry"><mxPoint as="offset" x="0" y="14" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e-api-app" value="HTTPS: JSON" style="edgeStyle=none;rounded=1;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;fontFamily=Times New Roman;fontSize=13;fontStyle=2;fontColor=#1F4E79;labelBackgroundColor=none;" edge="1" parent="1" source="api" target="app">
+          <mxGeometry relative="1" as="geometry"><mxPoint as="offset" x="0" y="-14" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e-station-storage" value="ghi file" style="edgeStyle=none;rounded=1;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#1F4E79;strokeWidth=1.5;endArrow=block;endSize=8;fontFamily=Times New Roman;fontSize=13;fontStyle=2;fontColor=#1F4E79;labelBackgroundColor=none;" edge="1" parent="1" source="station" target="storage">
+          <mxGeometry relative="1" as="geometry"><mxPoint as="offset" x="30" y="0" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

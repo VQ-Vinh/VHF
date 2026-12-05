@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/VQ-Vinh/VHF/actions/workflows/ci.yml"><img src="https://github.com/VQ-Vinh/VHF/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/VQ-Vinh/VHF/releases/latest"><img src="https://img.shields.io/github/v/release/VQ-Vinh/VHF?display_name=tag&amp;sort=semver" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Raspberry%20Pi%20%7C%20Android%20%7C%20iOS-0A66C2" alt="Platforms: Windows, Raspberry Pi, Android and iOS">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Raspberry%20Pi%20%7C%20Android-0A66C2" alt="Platforms: Windows, Raspberry Pi and Android">
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/Flutter-3.44%2B-02569B?logo=flutter&amp;logoColor=white" alt="Flutter 3.44+">
   <img src="https://img.shields.io/badge/FastAPI-Cloud-009688?logo=fastapi&amp;logoColor=white" alt="FastAPI">
@@ -152,7 +152,7 @@ treo. Hệ thống hiện chưa có channel-busy sensing.
 
 | Thư mục | Trách nhiệm |
 | --- | --- |
-| `apps/android/` | Flutter App (Android; iOS ở mức Simulator) |
+| `apps/android/` | Flutter App (Android) |
 | `apps/windows/` | Laptop Station, WASAPI và build assets Windows |
 | `apps/linux/` | Raspberry Pi Station, ALSA/`arecord` và GPIO PTT |
 | `packages/prana_core/` | Pipeline, VAD, storage và Station protocol dùng chung |
@@ -160,7 +160,7 @@ treo. Hệ thống hiện chưa có channel-busy sensing.
 | `services/prana_admin/` | Admin service được bảo vệ bằng IAP |
 | `infra/terraform/` | Google Cloud infrastructure và Firebase rules |
 | `tests/` | Test theo core, platform, service, packaging và conventions |
-| `docs/` | Kiến trúc, vận hành và kịch bản kiểm thử |
+| `docs/` | Kiến trúc, vận hành, kịch bản kiểm thử; sơ đồ (`diagrams/`), báo cáo Word (`word/`) và catalog (`brochure/`) |
 
 ## Phát triển
 
@@ -199,7 +199,11 @@ thay đổi UI thông thường; chỉ build khi kiểm tra release/package/devi
 | Android ↔ Cloud ↔ Station | [Android & Station](docs/architecture/android-station.md) |
 | Luồng runtime | [Runtime Dataflow](docs/architecture/runtime-dataflow.md) |
 | CI/CD và môi trường triển khai | [CI/CD](docs/operations/cicd.md) |
+| Đưa Pi Station vào image UlmoOS (CM4) | [Tích hợp OS](docs/operations/os-integration.md) |
 | Kịch bản kiểm thử hệ thống | [Staging E2E](docs/testing/staging-e2e-guide.md) |
+| Sơ đồ đi dây VHF → K-28 → USB SoundCard → Raspberry Pi 4 | [Sơ đồ](docs/diagrams/README.md) |
+| Khả thi mạch line out tự thiết kế | [Đánh giá khả thi](docs/hardware/line-out-pcb-feasibility.md) |
+| Báo cáo kỹ thuật ULMO và catalog sản phẩm | [Báo cáo Word](docs/word/README.md), [Catalog](docs/brochure/README.md) |
 
 ## Đóng góp
 

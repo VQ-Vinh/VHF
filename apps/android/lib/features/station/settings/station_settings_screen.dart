@@ -341,25 +341,6 @@ class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          for (final module in [
-            ('Speed Device', Icons.speed),
-            ('Device 3', Icons.usb),
-            ('Device 4', Icons.usb),
-          ]) ...[
-            _SettingsCard(
-              title: module.$1,
-              child: Row(
-                children: [
-                  Icon(module.$2),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(AppLocalizations.of(context).modulePending),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
           _SettingsCard(
             title: AppLocalizations.of(context).stationInformation,
             child: Column(

@@ -9,79 +9,19 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get steeringWheel => 'Simulated steering wheel';
-
-  @override
-  String get steeringLeft => 'Left';
-
-  @override
-  String get steeringRight => 'Right';
-
-  @override
-  String get steeringStraight => 'Straight';
-
-  @override
-  String get steeringCenter => 'Center';
-
-  @override
-  String get steeringAuto => 'Auto — simulation';
-
-  @override
   String get moduleDevices => 'Devices';
-
-  @override
-  String get modulePending => 'Not integrated';
 
   @override
   String get stationUnavailable => 'Station unavailable';
 
   @override
-  String get speed => 'Speed';
-
-  @override
-  String get depth => 'Depth';
-
-  @override
-  String get heading => 'Heading';
-
-  @override
   String get position => 'Position';
-
-  @override
-  String get control => 'Control';
-
-  @override
-  String get auto => 'Auto';
-
-  @override
-  String get manual => 'Manual';
 
   @override
   String get stationOnline => 'Station Online';
 
   @override
   String get stationOffline => 'Station Offline';
-
-  @override
-  String get telemetryMock => 'Simulated telemetry';
-
-  @override
-  String get controlMock => 'Simulation — no hardware connected';
-
-  @override
-  String get mapMockNotice => 'Simulation — not for navigation';
-
-  @override
-  String get telemetryMissing => 'Simulated telemetry — waiting for data';
-
-  @override
-  String get telemetryFresh => 'Simulated telemetry — updating';
-
-  @override
-  String get telemetryStale => 'Simulated telemetry — stale';
-
-  @override
-  String get telemetryError => 'Simulated telemetry — data error';
 
   @override
   String get start => 'Start';
@@ -806,18 +746,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get simulatedShort => 'SIM';
-
-  @override
-  String get telemetryUpdatedAt => 'Updated at';
-
-  @override
-  String get gpsPosition => 'GPS position';
-
-  @override
-  String get source => 'Source';
-
-  @override
-  String get sourceSimulated => 'Simulated';
 
   @override
   String get errorPairingInvalid =>

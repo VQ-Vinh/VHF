@@ -98,53 +98,11 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
-  /// No description provided for @steeringWheel.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated steering wheel'**
-  String get steeringWheel;
-
-  /// No description provided for @steeringLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Left'**
-  String get steeringLeft;
-
-  /// No description provided for @steeringRight.
-  ///
-  /// In en, this message translates to:
-  /// **'Right'**
-  String get steeringRight;
-
-  /// No description provided for @steeringStraight.
-  ///
-  /// In en, this message translates to:
-  /// **'Straight'**
-  String get steeringStraight;
-
-  /// No description provided for @steeringCenter.
-  ///
-  /// In en, this message translates to:
-  /// **'Center'**
-  String get steeringCenter;
-
-  /// No description provided for @steeringAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto — simulation'**
-  String get steeringAuto;
-
   /// No description provided for @moduleDevices.
   ///
   /// In en, this message translates to:
   /// **'Devices'**
   String get moduleDevices;
-
-  /// No description provided for @modulePending.
-  ///
-  /// In en, this message translates to:
-  /// **'Not integrated'**
-  String get modulePending;
 
   /// No description provided for @stationUnavailable.
   ///
@@ -152,47 +110,11 @@ abstract class AppLocalizations {
   /// **'Station unavailable'**
   String get stationUnavailable;
 
-  /// No description provided for @speed.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed'**
-  String get speed;
-
-  /// No description provided for @depth.
-  ///
-  /// In en, this message translates to:
-  /// **'Depth'**
-  String get depth;
-
-  /// No description provided for @heading.
-  ///
-  /// In en, this message translates to:
-  /// **'Heading'**
-  String get heading;
-
   /// No description provided for @position.
   ///
   /// In en, this message translates to:
   /// **'Position'**
   String get position;
-
-  /// No description provided for @control.
-  ///
-  /// In en, this message translates to:
-  /// **'Control'**
-  String get control;
-
-  /// No description provided for @auto.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto'**
-  String get auto;
-
-  /// No description provided for @manual.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual'**
-  String get manual;
 
   /// No description provided for @stationOnline.
   ///
@@ -205,48 +127,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Station Offline'**
   String get stationOffline;
-
-  /// No description provided for @telemetryMock.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry'**
-  String get telemetryMock;
-
-  /// No description provided for @controlMock.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulation — no hardware connected'**
-  String get controlMock;
-
-  /// No description provided for @mapMockNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulation — not for navigation'**
-  String get mapMockNotice;
-
-  /// No description provided for @telemetryMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry — waiting for data'**
-  String get telemetryMissing;
-
-  /// No description provided for @telemetryFresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry — updating'**
-  String get telemetryFresh;
-
-  /// No description provided for @telemetryStale.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry — stale'**
-  String get telemetryStale;
-
-  /// No description provided for @telemetryError.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry — data error'**
-  String get telemetryError;
 
   /// No description provided for @start.
   ///
@@ -1555,30 +1435,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SIM'**
   String get simulatedShort;
-
-  /// No description provided for @telemetryUpdatedAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Updated at'**
-  String get telemetryUpdatedAt;
-
-  /// No description provided for @gpsPosition.
-  ///
-  /// In en, this message translates to:
-  /// **'GPS position'**
-  String get gpsPosition;
-
-  /// No description provided for @source.
-  ///
-  /// In en, this message translates to:
-  /// **'Source'**
-  String get source;
-
-  /// No description provided for @sourceSimulated.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated'**
-  String get sourceSimulated;
 
   /// No description provided for @errorPairingInvalid.
   ///

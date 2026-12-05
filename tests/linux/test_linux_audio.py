@@ -11,7 +11,7 @@ from unittest.mock import patch
 import numpy as np
 
 from prana_core.audio.exceptions import AudioDeviceNotFoundError
-from prana_linux.audio.pulse import PulseBackend
+from prana_linux.audio.alsa import AlsaArecordBackend as PulseBackend
 
 
 def _wav_bytes() -> bytes:

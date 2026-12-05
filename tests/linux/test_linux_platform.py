@@ -134,7 +134,7 @@ class LinuxPlatformTests(unittest.TestCase):
         self.assertIn("bookworm|trixie", script)
 
     def test_package_depends_on_the_alsa_tools_capture_requires(self) -> None:
-        # pulse.py refuses to capture without arecord, and the Pi installer
+        # alsa.py refuses to capture without arecord, and the Pi installer
         # calls amixer/alsactl. Raspberry Pi OS Lite ships none of them.
         control = Path("apps/linux/packaging/debian/control.in").read_text(
             encoding="utf-8"
@@ -144,7 +144,7 @@ class LinuxPlatformTests(unittest.TestCase):
         )
         self.assertIn("alsa-utils", depends)
 
-        backend = Path("apps/linux/src/prana_linux/audio/pulse.py").read_text(
+        backend = Path("apps/linux/src/prana_linux/audio/alsa.py").read_text(
             encoding="utf-8"
         )
         self.assertIn('shutil.which("arecord")', backend)

@@ -15,6 +15,10 @@ from prana_core.common.logger import get_logger
 logger = get_logger(__name__)
 
 
+def _is_wasapi_input(device: dict) -> bool:
+    return device["inputs"] > 0 and "WASAPI" in device["host_api"]
+
+
 class WASAPIBackend(AudioBackend):
     _loopback_identity_by_index: dict[int, tuple[str, int, int]] = {}
 
@@ -263,6 +267,8 @@ class WASAPIBackend(AudioBackend):
             devices = []
             for i in range(count):
                 info = pa.get_device_info_by_index(i)
+                if cls._is_loopback_device(info):
+                    continue  # listed under capture mode Loopback by list_loopback_devices
                 host_api = pa.get_host_api_info_by_index(info["hostApi"])
                 devices.append(
                     {
@@ -274,6 +280,15 @@ class WASAPIBackend(AudioBackend):
                         "host_api": host_api["name"],
                     }
                 )
+            # Windows lists each input once per host API (MME, DirectSound,
+            # WASAPI, WDM-KS); offer only the WASAPI copy, which capture is
+            # written for. Outputs stay as they were: TX opens them at the WAV's
+            # rate, which WASAPI shared mode may refuse.
+            if any(_is_wasapi_input(item) for item in devices):
+                devices = [
+                    item for item in devices
+                    if item["inputs"] <= 0 or _is_wasapi_input(item)
+                ]
             return devices
         finally:
             pa.terminate()

@@ -169,7 +169,7 @@ flutter test --device-id <emulator-id>
 
 ## Station Workspace
 
-Station list opens Dashboard. Dashboard / Control / Live VHF are the three primary tabs; History and Settings are secondary pages in the retained workspace. Only Live sends START/STOP. Phone TX and Auto Audio belong to the app session, so changing tabs does not restart remote RX or dispose TX. Dashboard and Control share one telemetry subscription. Control contains the simulated map, pinned coordinates and a manual steering wheel with no hardware effect. Settings groups VHF Device and three not-yet-integrated module slots. See [Control architecture and verification](../../docs/architecture/android-control-workspace.md).
+Station list opens Live VHF. History and Settings are secondary pages reached from Live, inside the retained workspace. Only Live sends START/STOP. Phone TX and Auto Audio belong to the app session, so moving between pages does not restart remote RX or dispose TX. Settings holds the VHF Device only. Old `/control` and `/dashboard` links land on Live.
 
 See [Android architecture, per-file migration and verification](../../docs/architecture/android-workspace-migration.md).
 

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Catalog Sản phẩm — PRANA VHF Station (RX) | Ulmo Vehicles</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #1e293b; font-size: 10pt; line-height: 1.5;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 14mm 15mm 0; position: relative; overflow: hidden;
+          page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .top { border-top: 3px solid #0284c7; padding-top: 6px; display: flex; justify-content: space-between;
+         align-items: flex-end; margin-bottom: 8px; }
+  .eco { color: #0284c7; font-weight: bold; font-size: 8.5pt; letter-spacing: 1.5px; }
+  .name { font-size: 20pt; font-weight: bold; color: #0f172a; line-height: 1.2; }
+  .right { text-align: right; }
+  .cat { color: #0284c7; font-weight: bold; font-size: 11pt; }
+  .tags { color: #475569; font-size: 8.5pt; }
+  .intro { border-left: 4px solid #0284c7; background: #f8fafc; padding: 6px 10px; margin: 0 0 8px; }
+  figure { margin: 0 0 12px; border: 1px solid #e2e8f0; padding: 8px; text-align: center; }
+  figure img { max-width: 100%; max-height: 66mm; }
+  figcaption { color: #475569; font-size: 8.5pt; text-align: right; margin-top: 4px; }
+  .kpi { width: 100%; border-collapse: collapse; margin-bottom: 14px; table-layout: fixed; }
+  .kpi th { background: #0f172a; color: #fff; font-size: 8pt; letter-spacing: 0.5px; padding: 8px 4px; }
+  .kpi td { background: #f0f9ff; color: #0284c7; font-weight: bold; font-size: 12pt; text-align: center;
+            padding: 6px 4px; border: 1px solid #e2e8f0; }
+  h2 { font-size: 11.5pt; color: #0f172a; letter-spacing: 0.5px; margin: 0 0 6px; }
+  ul { margin: 0 0 12px; padding-left: 16px; }
+  li { margin-bottom: 4px; }
+  .spec { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 9pt; }
+  .spec th { background: #0f172a; color: #fff; text-align: left; padding: 7px 8px; }
+  .spec td { border: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; }
+  .spec td:first-child { width: 28%; font-weight: bold; color: #0f172a; }
+  .spec tr:nth-child(even) td { background: #f8fafc; }
+  .todo { color: #b45309; font-style: italic; }
+  .cta { border-left: 4px solid #0284c7; background: #f0f9ff; color: #0c4a6e; padding: 8px 12px;
+         border-top: 1px solid #bae6fd; border-right: 1px solid #bae6fd; border-bottom: 1px solid #bae6fd; }
+  .foot { position: absolute; left: 15mm; right: 15mm; bottom: 10mm; border-top: 1px solid #cbd5e1;
+          padding-top: 5px; display: flex; justify-content: space-between; color: #64748b; font-size: 8pt; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="foot"><span>ULMO VEHICLES • PRANA VHF STATION (RX) — PRODUCT CATALOG</span><span>Page 1 of 2</span></div>
+  <div class="top">
+    <div>
+      <div class="eco">ULMO VEHICLES • MARINE ROBOTICS ECOSYSTEM</div>
+      <div class="name">PRANA VHF Station (RX)</div>
+    </div>
+    <div class="right">
+      <div class="cat">PRODUCT CATALOG</div>
+      <div class="tags">Thu – Chép lời – Dịch VHF hàng hải • UlmoOS • Raspberry Pi 4</div>
+    </div>
+  </div>
+
+  <p class="intro"><b>PRANA VHF Station (RX)</b> là mô-đun nghe kênh <b>VHF hàng hải</b> thuộc hệ sinh thái
+    <b>Ulmo Vehicles</b>. Station gắn vào ngõ ra loa của máy VHF, tự tách từng câu thoại, gửi lên
+    <b>PRANA API</b> để <b>chép lời và dịch</b>, rồi trả kết quả về ứng dụng của người vận hành. Thuyền trưởng và
+    trung tâm điều hành đọc được nội dung liên lạc vô tuyến bằng ngôn ngữ của mình, xem lại bất cứ lúc nào,
+    không cần ngồi canh máy.</p>
+
+  <figure>
+    <img src="../diagrams/vhf-rx-connection.drawio.png" alt="Sơ đồ kết nối: máy VHF, USB SoundCard, máy tính Raspberry Pi 4, PRANA Station, PRANA API và ứng dụng">
+    <figcaption><b>PRANA VHF Station:</b> Máy VHF → USB SoundCard → Raspberry Pi 4 (UlmoOS) → PRANA API → App PRANA ELEX.
+      Kích thước &amp; khối lượng: <span class="todo">[Cần điền]</span></figcaption>
+  </figure>
+
+  <table class="kpi">
+    <tr><th>THU ÂM</th><th>CÂU TỐI ĐA</th><th>NGÔN NGỮ NGUỒN</th><th>LƯU TRÊN MÁY</th><th>GIAO TIẾP AUDIO</th></tr>
+    <tr><td>48 kHz · Mono</td><td>15 s</td><td>Tự nhận diện</td><td>14 ngày</td><td>USB Audio</td></tr>
+  </table>
+
+  <h2>01. TÍNH NĂNG NỔI BẬT &amp; ỨNG DỤNG THỰC TIỄN</h2>
+  <ul>
+    <li><b>Tự động tách câu thoại:</b> bộ phát hiện tiếng nói Silero VAD bỏ qua nhiễu nền, chốt câu sau
+      1,5 giây im lặng và cắt câu dài ở 15 giây, nên mỗi lượt gọi trên kênh thành một mục riêng, dễ đọc.</li>
+    <li><b>Chép lời &amp; dịch tức thời:</b> mỗi câu được gửi qua HTTPS tới PRANA API; kết quả gồm ngôn ngữ phát hiện,
+      bản chép lời, bản dịch (mặc định sang tiếng Anh, đổi được từ ứng dụng) và độ tin cậy.</li>
+    <li><b>Lưu vết liên lạc trên thiết bị:</b> mỗi câu lưu thành cặp file <b>WAV + JSON</b> trên thẻ nhớ của Station,
+      tự dọn sau 14 ngày; nghe lại đúng đoạn âm thanh gốc khi cần đối chiếu.</li>
+    <li><b>Theo dõi từ xa nhiều Station:</b> người vận hành xem kết quả trên <b>App PRANA ELEX</b> (Android) hoặc
+      <b>Operator Console</b> (Windows), bật/tắt thu và xem lịch sử của từng Station qua mạng.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <div class="foot"><span>ULMO VEHICLES • PRANA VHF STATION (RX) — PRODUCT CATALOG</span><span>Page 2 of 2</span></div>
+
+  <h2>02. THÔNG SỐ KỸ THUẬT CHI TIẾT</h2>
+  <table class="spec">
+    <tr><th>Hạng mục</th><th>Thông số Kỹ thuật (PRANA VHF Station – RX)</th></tr>
+    <tr><td>Ứng dụng Mục tiêu</td><td>Giám sát, chép lời và dịch liên lạc VHF hàng hải trên tàu, trạm bờ và trung tâm điều hành đội tàu.</td></tr>
+    <tr><td>Phần cứng</td><td>Máy tính nhúng <b>Raspberry Pi 4</b> chạy UlmoOS; USB SoundCard chuẩn USB Audio Class nối ngõ ra loa / line-out của máy VHF. Model máy VHF và SoundCard đã kiểm chứng: <span class="todo">[Cần điền]</span></td></tr>
+    <tr><td>Thu âm</td><td>ALSA <code>arecord</code> trực tiếp từ thiết bị phần cứng, PCM 16-bit, mono, <b>48 kHz</b>; mức thu chuẩn Mic Capture 18/28 (khoảng +15 dB).</td></tr>
+    <tr><td>Tách câu</td><td>Silero VAD (ngưỡng 0,3); im lặng 1,5 s thì chốt câu; câu dài tối đa <b>15 s</b>.</td></tr>
+    <tr><td>Xử lý &amp; Kết nối</td><td>Gửi WAV qua HTTPS tới PRANA API trên Google Cloud; mỗi yêu cầu được ký bằng khoá riêng của Station. Ngôn ngữ nguồn tự nhận diện, ngôn ngữ đích mặc định tiếng Anh. Kết nối mạng (Wi-Fi / 4G / Ethernet): <span class="todo">[Cần điền]</span></td></tr>
+    <tr><td>Lưu trữ</td><td>WAV + JSON theo từng câu trên thẻ nhớ, tự xoá sau <b>14 ngày</b> (dọn mỗi 24 giờ).</td></tr>
+    <tr><td>Ứng dụng người dùng</td><td>App PRANA ELEX (Android) và Operator Console (Windows): xem trực tiếp, lịch sử, cài đặt Station.</td></tr>
+    <tr><td>Nguồn &amp; Môi trường</td><td>Điện áp, công suất tiêu thụ, nhiệt độ hoạt động, cấp bảo vệ IP: <span class="todo">[Cần điền]</span></td></tr>
+  </table>
+
+  <div class="cta"><b>SẴN SÀNG TRIỂN KHAI &amp; TÙY BIẾN THEO YÊU CẦU:</b> PRANA VHF Station được nghiên cứu, thiết kế
+    và làm chủ công nghệ bởi đội ngũ kỹ sư <b>Ulmo Robotics</b> — hỗ trợ tích hợp vào UlmoOS, cấu hình ngôn ngữ dịch,
+    lắp đặt trên tàu và hướng dẫn vận hành thực địa.</div>
+</section>
+
+</body>
+</html>

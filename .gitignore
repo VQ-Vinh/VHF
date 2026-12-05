@@ -42,8 +42,12 @@ stdin.txt
 err.txt
 out.txt
 
-# Local reports (may contain personal or NDA-sensitive information)
-reports/
+# Word reports and the ULMO template are internal; keep them out of this public repo
+docs/word/**/*.docx
+# Catalog PDFs are build output of docs/brochure/build_catalog.py
+docs/brochure/*.pdf
+# Manufacturer manuals are copyrighted; keep the local copies out of the repo
+references/
 
 # IDE
 /.vscode/*

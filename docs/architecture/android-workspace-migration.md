@@ -1,5 +1,10 @@
 # Android Station Workspace: audit and migration
 
+> **Đã gỡ (2026-12):** tab Control/Dashboard, telemetry mô phỏng (Speed, Depth,
+> Heading, GPS, bản đồ, vô lăng) và các thẻ "Speed Device / Device 3 / Device 4"
+> đã bị xoá khỏi Android và Windows Console để app chỉ còn VHF. Phần dưới là
+> bản ghi lịch sử; các file `dashboard`/`control`/`telemetry` nhắc tới không còn tồn tại.
+
 ## Audit before implementation
 
 Inventory was recorded from `git ls-files apps/android` and Android source/config reads before the first Dart migration. Binary assets were inventoried, not treated as source text. The table below preserves that initial inventory; its proposed targets are superseded by the final mapping below.

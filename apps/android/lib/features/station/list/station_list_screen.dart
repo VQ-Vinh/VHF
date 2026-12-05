@@ -72,7 +72,7 @@ class StationListScreen extends ConsumerWidget {
                                       );
                                   if (context.mounted) {
                                     context.push(
-                                      '/stations/${items[index].id}/control',
+                                      '/stations/${items[index].id}/live',
                                     );
                                   }
                                 },

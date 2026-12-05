@@ -202,9 +202,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('VHF Device'), findsOneWidget);
+    // Settings carry the VHF device only; the old placeholder modules are gone.
     for (final name in ['Speed Device', 'Device 3', 'Device 4']) {
-      await tester.scrollUntilVisible(find.text(name), 150);
-      expect(find.text(name), findsOneWidget);
+      expect(find.text(name, skipOffstage: false), findsNothing);
     }
     await tester.scrollUntilVisible(find.text('Thông tin Station'), 250);
     expect(find.text('Thông tin Station'), findsOneWidget);

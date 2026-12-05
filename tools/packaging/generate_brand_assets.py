@@ -32,8 +32,8 @@ MASTER = Path(__file__).resolve().parent / "brand" / "prana-elex-logo.png"
 # sits inside the last and widest one rather than the first found.
 WORDMARK_GAP = 1015
 
-# The canvas behind iOS icons. Apple rejects alpha in app icons, so they are
-# composited rather than left transparent like every other target.
+# The canvas behind the Web Admin apple-touch-icon. Apple rejects alpha there,
+# so it is composited rather than left transparent like every other target.
 CANVAS = (242, 247, 252)
 
 
@@ -225,22 +225,6 @@ def main() -> None:
         write(
             render(lockup, size, size, content_width=round(size * 0.76)),
             f"{res}/mipmap-{bucket}/ic_launcher.png",
-        )
-
-    print("iOS app icon (opaque: Apple rejects alpha here)")
-    icons = "apps/android/ios/Runner/Assets.xcassets/AppIcon.appiconset"
-    for name, size in (
-        ("Icon-App-20x20@1x", 20), ("Icon-App-20x20@2x", 40), ("Icon-App-20x20@3x", 60),
-        ("Icon-App-29x29@1x", 29), ("Icon-App-29x29@2x", 58), ("Icon-App-29x29@3x", 87),
-        ("Icon-App-40x40@1x", 40), ("Icon-App-40x40@2x", 80), ("Icon-App-40x40@3x", 120),
-        ("Icon-App-60x60@2x", 120), ("Icon-App-60x60@3x", 180),
-        ("Icon-App-76x76@1x", 76), ("Icon-App-76x76@2x", 152),
-        ("Icon-App-83.5x83.5@2x", 167),
-        ("Icon-App-1024x1024@1x", 1024),
-    ):
-        write(
-            render(lockup, size, size, content_width=size * 0.80, background=CANVAS),
-            f"{icons}/{name}.png",
         )
 
     print("Web Admin")

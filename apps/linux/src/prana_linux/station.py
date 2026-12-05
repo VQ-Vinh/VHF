@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from prana_core.station.commands import provision_station, run_station
-from prana_linux.audio.pulse import PulseBackend
+from prana_linux.audio.alsa import AlsaArecordBackend
 from prana_linux.credential_store import LinuxCredentialStore
 from prana_linux.gpio.ptt import GpioPttController
 
@@ -36,7 +36,7 @@ def main() -> None:
         args.config,
         args.data_dir,
         LinuxCredentialStore(),
-        PulseBackend,
+        AlsaArecordBackend,
         _ptt_controller,
     )
 

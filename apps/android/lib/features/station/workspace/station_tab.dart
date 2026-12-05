@@ -1,28 +1,12 @@
-enum StationTab {
-  control,
-  live;
-
-  StationPage get page => switch (this) {
-    control => StationPage.control,
-    live => StationPage.live,
-  };
-}
-
-/// Route destinations include secondary pages, independently of the tab bar.
+/// Pages of a Station workspace. Live is the only primary page; History and
+/// Settings are secondary pages reached from it.
 enum StationPage {
-  control,
   live,
   history,
   settings;
 
-  StationTab? get primaryTab => switch (this) {
-    control => StationTab.control,
-    live => StationTab.live,
-    history || settings => null,
-  };
-
-  /// Anything unknown lands on Control, which is also where a saved
-  /// /stations/:id/dashboard link from before the tabs merged now goes.
+  /// Anything unknown lands on Live, including saved /control and /dashboard
+  /// links from before the simulated Control tab was removed.
   static StationPage fromPath(String? value) =>
-      values.firstWhere((page) => page.name == value, orElse: () => control);
+      values.firstWhere((page) => page.name == value, orElse: () => live);
 }
