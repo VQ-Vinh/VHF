@@ -43,7 +43,6 @@ TEXT_PAIRS = [
     ("text", "surface"),
     ("text_secondary", "surface"),
     ("on_accent", "accent"),
-    ("on_transmit", "transmit"),
     ("on_stop", "stop"),
     ("console_ink", "console_panel"),
     ("console_muted", "console_panel"),
@@ -92,11 +91,11 @@ class ThemeTokenTests(unittest.TestCase):
                     ratio = _contrast(tokens[foreground], tokens[background])
                     self.assertGreaterEqual(ratio, 4.5, f"{ratio:.2f}:1")
 
-    def test_stop_rx_is_never_the_transmit_colour(self) -> None:
-        """Stopping reception and keying a transmitter must not look alike."""
+    def test_stop_rx_is_never_the_danger_colour(self) -> None:
+        """Stopping reception is a command, not an error; they must not look alike."""
         for name, tokens in THEMES.items():
             with self.subTest(theme=name):
-                self.assertNotEqual(tokens["stop"], tokens["transmit"])
+                self.assertNotEqual(tokens["stop"], tokens["danger"])
 
     def test_only_the_theme_module_sets_a_stylesheet(self) -> None:
         """A widget-level stylesheet is baked at one colour and ignores the switch."""

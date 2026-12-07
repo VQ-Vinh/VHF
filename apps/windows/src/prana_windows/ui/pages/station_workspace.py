@@ -16,7 +16,6 @@ from prana_core.console.command_phase import CommandState
 from prana_windows.ui.components.chat_feed import ChatFeed
 from prana_windows.ui.components.control_bar import ControlBar
 from prana_windows.ui.components.lease_banner import LeaseBanner
-from prana_windows.ui.components.tx_panel import TxPanel
 from prana_windows.ui.i18n import language, tr
 
 
@@ -78,8 +77,6 @@ class StationWorkspacePage(QWidget):
         live_layout.addWidget(self.control_bar)
         self.chat = ChatFeed()
         live_layout.addWidget(self.chat, stretch=1)
-        self.tx_panel = TxPanel()
-        live_layout.addWidget(self.tx_panel)
         root.addWidget(live, stretch=1)
 
         language.changed.connect(self._retranslate)
@@ -153,10 +150,6 @@ class StationWorkspacePage(QWidget):
     def station_name(self) -> str:
         station = self._station
         return station.name if station else ""
-
-    def owner_email(self) -> str:
-        station = self._station
-        return (station.owner_email or station.owner_uid) if station else ""
 
     def _retranslate(self, *_args) -> None:
         self._back.setText(tr("station.back"))
