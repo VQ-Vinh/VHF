@@ -1,12 +1,10 @@
 import 'package:prana_mobile/domain/radio/results.dart';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:prana_mobile/core/app_config.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_draft.dart';
 
 class PranaApi {
   PranaApi(this._auth)
@@ -90,7 +88,6 @@ class PranaApi {
     String? targetLanguage,
     String? captureMode,
     String? audioDeviceId,
-    String? txAudioDeviceId,
     bool refreshCapabilities = false,
     bool retry = false,
   }) async {
@@ -102,7 +99,6 @@ class PranaApi {
           if (targetLanguage != null) 'target_language': targetLanguage,
           if (captureMode != null) 'capture_mode': captureMode,
           if (audioDeviceId != null) 'audio_device_id': audioDeviceId,
-          if (txAudioDeviceId != null) 'tx_audio_device_id': txAudioDeviceId,
           if (refreshCapabilities) 'refresh_capabilities': true,
           if (retry) 'retry': true,
         },
@@ -255,66 +251,6 @@ class PranaApi {
         .toList();
   }
 
-  Future<List<StationHistoryDay>> txHistoryDays(
-    String stationId, {
-    required int timezoneOffsetMinutes,
-    String? timezone,
-  }) async {
-    final response = await _dio.get<List<dynamic>>(
-      '/v1/stations/$stationId/tx/history/days',
-      queryParameters: {
-        'timezone_offset_minutes': timezoneOffsetMinutes,
-        if (timezone != null) 'timezone': timezone,
-      },
-    );
-    return (response.data ?? const [])
-        .map(
-          (item) =>
-              StationHistoryDay.fromMap(Map<String, dynamic>.from(item as Map)),
-        )
-        .toList();
-  }
-
-  Future<List<TxDraft>> txHistoryDayJobs(
-    String stationId,
-    String date, {
-    required int timezoneOffsetMinutes,
-    String? timezone,
-  }) async {
-    final unique = <String, TxDraft>{};
-    String? cursor;
-    do {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/v1/stations/$stationId/tx/history/days/$date/jobs',
-        queryParameters: {
-          'timezone_offset_minutes': timezoneOffsetMinutes,
-          if (timezone != null) 'timezone': timezone,
-          'limit': 200,
-          if (cursor != null) 'cursor': cursor,
-        },
-      );
-      final data = response.data ?? const <String, dynamic>{};
-      for (final value in data['items'] as List? ?? const []) {
-        final draft = TxDraft.fromMap(Map<String, dynamic>.from(value as Map));
-        unique[draft.id] = draft;
-      }
-      cursor = data['next_cursor'] as String?;
-    } while (cursor != null && cursor.isNotEmpty);
-    return unique.values.toList()..sort(
-      (left, right) => (right.createdAt ?? DateTime(1970)).compareTo(
-        left.createdAt ?? DateTime(1970),
-      ),
-    );
-  }
-
-  Future<Uint8List> txHistoryAudio(String stationId, String jobId) async {
-    final response = await _dio.get<List<int>>(
-      '/v1/stations/$stationId/tx/history/$jobId/audio',
-      options: Options(responseType: ResponseType.bytes),
-    );
-    return Uint8List.fromList(response.data ?? const <int>[]);
-  }
-
   Future<List<TranslationResult>> stationHistoryDayResults(
     String stationId,
     String date, {
@@ -352,136 +288,13 @@ class PranaApi {
       throw PranaApiFailure.fromDio(error);
     }
   }
-
-  Future<TxDraft> createTxDraft(
-    String stationId,
-    String audioPath,
-    String targetLanguage,
-    String requestId,
-  ) async {
-    Future<Response<Map<String, dynamic>>> upload({
-      bool refreshToken = false,
-    }) async {
-      final headers = <String, dynamic>{'X-Request-ID': requestId};
-      if (refreshToken) {
-        final token = await _auth.currentUser?.getIdToken(true);
-        if (token != null) headers['Authorization'] = 'Bearer $token';
-      }
-      return _dio.post<Map<String, dynamic>>(
-        '/v1/stations/$stationId/tx/drafts',
-        data: FormData.fromMap({
-          'target_language': targetLanguage,
-          'audio': await MultipartFile.fromFile(
-            audioPath,
-            filename: File(audioPath).uri.pathSegments.last,
-          ),
-        }),
-        options: Options(
-          headers: headers,
-          receiveTimeout: const Duration(seconds: 180),
-        ),
-      );
-    }
-
-    try {
-      final response = await upload();
-      return TxDraft.fromMap(response.data ?? const {});
-    } on DioException catch (error) {
-      if (error.response?.statusCode == 401 && _auth.currentUser != null) {
-        try {
-          final response = await upload(refreshToken: true);
-          return TxDraft.fromMap(response.data ?? const {});
-        } on DioException catch (retryError) {
-          throw PranaApiFailure.fromDio(retryError);
-        }
-      }
-      if (_isTransientUploadFailure(error)) {
-        var delay = const Duration(milliseconds: 500);
-        for (var attempt = 0; attempt < 5; attempt++) {
-          try {
-            final recovered = await txDraft(stationId, requestId);
-            return recovered;
-          } on PranaApiFailure catch (lookupError) {
-            if (lookupError.code == 'TX_NOT_FOUND') break;
-            if (lookupError.messageKey != 'error_connection_timeout' &&
-                lookupError.messageKey != 'error_request_timeout' &&
-                lookupError.messageKey != 'error_api_unreachable') {
-              rethrow;
-            }
-          }
-          await Future<void>.delayed(delay);
-          if (delay < const Duration(seconds: 5)) delay *= 2;
-        }
-        try {
-          final response = await upload();
-          return TxDraft.fromMap(response.data ?? const {});
-        } on DioException catch (retryError) {
-          throw PranaApiFailure.fromDio(retryError);
-        }
-      }
-      throw PranaApiFailure.fromDio(error);
-    }
-  }
-
-  static bool _isTransientUploadFailure(DioException error) =>
-      error.type == DioExceptionType.connectionTimeout ||
-      error.type == DioExceptionType.sendTimeout ||
-      error.type == DioExceptionType.receiveTimeout ||
-      error.type == DioExceptionType.connectionError ||
-      (error.response?.statusCode ?? 0) >= 500;
-
-  Future<TxDraft> txDraft(String stationId, String draftId) async {
-    try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/v1/stations/$stationId/tx/drafts/$draftId',
-      );
-      return TxDraft.fromMap(response.data ?? const {});
-    } on DioException catch (error) {
-      throw PranaApiFailure.fromDio(error);
-    }
-  }
-
-  Future<void> confirmTxDraft(
-    String stationId,
-    String draftId,
-    String translation,
-  ) async {
-    try {
-      await _dio.post<void>(
-        '/v1/stations/$stationId/tx/drafts/$draftId/confirm',
-        data: {'translation': translation},
-      );
-    } on DioException catch (error) {
-      throw PranaApiFailure.fromDio(error);
-    }
-  }
-
-  Future<void> cancelTxDraft(String stationId, String draftId) async {
-    try {
-      await _dio.delete<void>('/v1/stations/$stationId/tx/drafts/$draftId');
-    } on DioException catch (error) {
-      throw PranaApiFailure.fromDio(error);
-    }
-  }
-
-  Future<TxDraft> retryTxDraft(String stationId, String draftId) async {
-    try {
-      final response = await _dio.post<Map<String, dynamic>>(
-        '/v1/stations/$stationId/tx/drafts/$draftId/retry',
-      );
-      return TxDraft.fromMap(response.data ?? const {});
-    } on DioException catch (error) {
-      throw PranaApiFailure.fromDio(error);
-    }
-  }
 }
 
 class PranaApiFailure implements Exception {
-  const PranaApiFailure(this.messageKey, {this.code, this.maxSeconds});
+  const PranaApiFailure(this.messageKey, {this.code});
 
   final String messageKey;
   final String? code;
-  final int? maxSeconds;
 
   factory PranaApiFailure.fromDio(DioException error) {
     switch (error.type) {
@@ -498,29 +311,40 @@ class PranaApiFailure implements Exception {
           final detail = data['detail'];
           if (detail is Map) {
             final code = detail['code']?.toString();
-            if (code == 'TX_AUDIO_TOO_LONG') {
-              return PranaApiFailure(
-                'tx_audio_too_long',
-                code: code,
-                maxSeconds: (detail['max_seconds'] as num?)?.toInt(),
-              );
-            }
-            const codeKeys = {
-              'STATION_NOT_PAIRED': 'error_station_not_paired',
-              'STATION_REVOKED': 'error_station_revoked',
-              'STATION_LIMIT_REACHED': 'error_station_limit_reached',
-              'ACTIVATION_INVALID': 'error_activation_invalid',
-              'STATION_ALREADY_CLAIMED': 'error_station_already_claimed',
-            };
-            final key = codeKeys[code];
-            if (key != null) return PranaApiFailure(key, code: code);
-            if (detail['message'] is String) {
-              return PranaApiFailure(detail['message'] as String);
-            }
+            final mapped = PranaApiFailure.fromCode(code);
+            if (mapped != null) return mapped;
           }
         }
+        // `detail.message` is English developer text; it never reaches the UI.
         return const PranaApiFailure('error_request_failed');
     }
+  }
+
+  /// Server codes the app can explain; anything else becomes generic text.
+  static const _codeKeys = {
+    'STATION_NOT_PAIRED': 'error_station_not_paired',
+    'STATION_REVOKED': 'error_station_revoked',
+    'STATION_LIMIT_REACHED': 'error_station_limit_reached',
+    'ACTIVATION_INVALID': 'error_activation_invalid',
+    'STATION_ALREADY_CLAIMED': 'error_station_already_claimed',
+    'PAIRING_CODE_INVALID': 'error_pairing_invalid',
+    'PAIRING_NOT_FOUND': 'error_pairing_invalid',
+    'PAIRING_EXPIRED': 'error_pairing_expired',
+    'PAIRING_ALREADY_USED': 'error_pairing_used',
+    'RATE_LIMITED': 'error_rate_limited',
+    'STATION_OFFLINE': 'error_station_offline',
+    'CONTROL_LOST': 'rx_control_taken',
+    'AUDIO_DEVICE_UNAVAILABLE': 'error_audio_device_unavailable',
+    'SUBSCRIPTION_INACTIVE': 'error_subscription_inactive',
+    'EMAIL_NOT_VERIFIED': 'error_email_not_verified',
+    'PLAN_NOT_AVAILABLE': 'error_plan_unavailable',
+    'HISTORY_LOCKED': 'error_history_locked',
+    'SERVICE_USAGE_LIMIT_REACHED': 'error_service_unavailable',
+  };
+
+  static PranaApiFailure? fromCode(String? code) {
+    final key = _codeKeys[code];
+    return key == null ? null : PranaApiFailure(key, code: code);
   }
 
   @override

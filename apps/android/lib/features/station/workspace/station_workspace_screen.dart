@@ -1,9 +1,6 @@
 import 'package:prana_mobile/l10n/app_localizations.dart';
-import '../control/presentation/control_tab.dart';
 import 'package:prana_mobile/core/responsive.dart';
 import 'package:prana_mobile/core/widgets.dart';
-import 'dart:async';
-import 'package:prana_mobile/app/di/telemetry_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,8 +29,7 @@ class StationWorkspaceScreen extends ConsumerStatefulWidget {
 class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
   final _visited = <StationPage>{};
   final _historyKey = GlobalKey<HistoryScreenState>();
-  bool _leaving = false;
-  StationPage _settingsReturn = StationPage.control;
+  StationPage _settingsReturn = StationPage.live;
   @override
   void initState() {
     super.initState();
@@ -54,16 +50,10 @@ class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
   void _select(StationPage tab) {
     if (tab == widget.page) return;
     if (tab == StationPage.settings) _settingsReturn = widget.page;
-    // Ends HTT synchronously before navigation; the processing Future belongs
-    // to the Station session and may complete while any tab is visible.
-    unawaited(
-      ref.read(stationSessionProvider(widget.stationId)).tx.stopRecording(),
-    );
     context.replace('/stations/${widget.stationId}/${tab.name}');
   }
 
-  Future<void> _back() async {
-    if (_leaving) return;
+  void _back() {
     if (widget.page == StationPage.history &&
         (_historyKey.currentState?.backToDays() ?? false)) {
       return;
@@ -76,40 +66,10 @@ class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
       _select(_settingsReturn);
       return;
     }
-    _leaving = true;
-    try {
-      final tx = ref.read(stationSessionProvider(widget.stationId)).tx;
-      if (tx.state.requiresLeaveConfirmation) {
-        final discard = await showDialog<bool>(
-          context: context,
-          builder:
-              (context) => AlertDialog(
-                scrollable: true,
-                title: Text(AppLocalizations.of(context).txDiscardTitle),
-                content: Text(AppLocalizations.of(context).txDiscardBody),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(AppLocalizations.of(context).close),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(AppLocalizations.of(context).txDiscard),
-                  ),
-                ],
-              ),
-        );
-        if (discard != true) return;
-        await tx.cancelDraft();
-      }
-      if (!mounted) return;
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go('/stations');
-      }
-    } finally {
-      _leaving = false;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/stations');
     }
   }
 
@@ -142,8 +102,6 @@ class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
       );
     }
     final runtime = ref.watch(stationRuntimeStateProvider(widget.stationId));
-    final primary = widget.page.primaryTab;
-    final labels = ['Control', 'Live VHF'];
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -192,78 +150,6 @@ class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
         ),
         body: Column(
           children: [
-            if (primary != null)
-              SizedBox(
-                width: double.infinity,
-                child: Material(
-                  color: Theme.of(context).colorScheme.surface,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      Widget tabFor(StationTab tab) => Semantics(
-                        selected: primary == tab,
-                        button: true,
-                        child: InkWell(
-                          key: ValueKey('station-tab-${tab.name}'),
-                          onTap: () => _select(tab.page),
-                          child: Container(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 14,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(
-                                  width: 3,
-                                  color:
-                                      primary == tab
-                                          ? Theme.of(
-                                            context,
-                                          ).colorScheme.primary
-                                          : Colors.transparent,
-                                ),
-                              ),
-                            ),
-                            child: Text(
-                              labels[tab.index],
-                              style: TextStyle(
-                                fontWeight:
-                                    primary == tab
-                                        ? FontWeight.w800
-                                        : FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-
-                      // Equal tabs that reach both edges. A flex row's
-                      // intrinsic width is its widest child times the count,
-                      // so this is the frame's width while the labels fit and
-                      // wider only when they cannot, under a large text scale
-                      // on a narrow phone, where the strip scrolls rather than
-                      // clip. Either way it never stops short of the edge.
-                      return SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minWidth: constraints.maxWidth,
-                          ),
-                          child: IntrinsicWidth(
-                            child: Row(
-                              children: [
-                                for (final tab in StationTab.values)
-                                  Expanded(child: tabFor(tab)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
             Expanded(
               child: IndexedStack(
                 index: widget.page.index,
@@ -275,13 +161,6 @@ class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
                           !_visited.contains(tab)
                               ? const SizedBox.shrink()
                               : switch (tab) {
-                                StationPage.control => ControlTab(
-                                  key: ValueKey(
-                                    'control-${auth.value!.uid}-${widget.stationId}',
-                                  ),
-                                  stationId: widget.stationId,
-                                  active: widget.page == tab,
-                                ),
                                 StationPage.live => LiveScreen(
                                   stationId: widget.stationId,
                                   active: widget.page == tab,

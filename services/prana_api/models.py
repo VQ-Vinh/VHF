@@ -25,7 +25,6 @@ class Plan(BaseModel):
     max_stations: int = Field(default=2, ge=1, le=20)
     # How many days before today stay viewable. 0 means today only.
     history_past_days: int = Field(default=0, ge=0, le=365)
-    tx_max_recording_seconds: int = Field(default=60, ge=5, le=120)
 
     @model_validator(mode="before")
     @classmethod
@@ -40,7 +39,6 @@ class Plan(BaseModel):
             data["history_past_days"] = _DEFAULT_HISTORY_PAST_DAYS.get(
                 str(data.get("id") or ""), 0
             )
-        data.setdefault("tx_max_recording_seconds", 60)
         return data
 
 
@@ -130,7 +128,6 @@ class Usage(BaseModel):
 class PlanEntitlements(BaseModel):
     history_past_days: int = Field(default=0, ge=0, le=365)
     max_concurrency: int = Field(default=2, ge=1, le=10)
-    tx_max_recording_seconds: int = Field(default=60, ge=5, le=120)
 
 
 class MeResponse(BaseModel):
@@ -283,7 +280,6 @@ class StationDesiredState(BaseModel):
     target_language: Literal["vi", "en", "zh", "ja", "ko"] = "en"
     capture_mode: Literal["device", "loopback"] = "device"
     audio_device_id: str = Field(default="", max_length=64)
-    tx_audio_device_id: str = Field(default="", max_length=64)
     # Owner's timezone, fanned out from user settings. Empty means the Station
     # keeps using its own system clock.
     timezone: str = Field(default="", max_length=64)
@@ -297,7 +293,6 @@ class StationDesiredStatePatch(BaseModel):
     target_language: Literal["vi", "en", "zh", "ja", "ko"] | None = None
     capture_mode: Literal["device", "loopback"] | None = None
     audio_device_id: str | None = Field(default=None, max_length=64)
-    tx_audio_device_id: str | None = Field(default=None, max_length=64)
     refresh_capabilities: bool = False
     retry: bool = False
 
@@ -337,6 +332,9 @@ class StationHeartbeat(BaseModel):
     retrying: bool = False
     retry_code: str | None = Field(default=None, max_length=80)
     retry_attempt: int = Field(default=0, ge=0, le=3)
+    # shortcut: TX was removed (maritime law), but Stations built before that
+    # still send these seven fields and sign the parsed body. Dropping them
+    # would break those signatures; delete once every Station runs an RX-only build.
     tx_state: Literal["idle", "claimed", "transmitting", "completed", "failed"] = "idle"
     tx_job_id: str = Field(default="", max_length=64)
     active_tx_audio_device_id: str = Field(default="", max_length=64)
@@ -395,13 +393,6 @@ class Station(BaseModel):
     retrying: bool = False
     retry_code: str | None = None
     retry_attempt: int = 0
-    tx_state: str = "idle"
-    tx_job_id: str = ""
-    active_tx_audio_device_id: str = ""
-    tx_error: str | None = None
-    ptt_mode: Literal["manual", "gpio", "unavailable"] = "manual"
-    ptt_ready: bool = True
-    ptt_error: str | None = None
     active_timezone: str = ""
     # Present only once somebody has claimed exclusive control. Absent or expired
     # means the owner holds control implicitly, which is what keeps every Station
@@ -425,55 +416,3 @@ class ControlAcquireRequest(BaseModel):
     # Preemption is never implicit: the console has to ask for it.
     force: bool = False
     label: str = Field(default="", max_length=120)
-
-
-class TxDraft(BaseModel):
-    id: str
-    station_id: str
-    status: Literal["processing", "review_ready", "synthesizing", "queued", "claimed", "transmitting", "completed", "failed", "cancelled"]
-    duration_ms: int = Field(ge=1, le=120_000)
-    target_language: Literal["vi", "en", "zh", "ja", "ko"]
-    detected_language: str = ""
-    transcript: str
-    translation: str
-    translation_original: str = ""
-    translation_edited: bool = False
-    audio_filename: str = ""
-    output_available: bool = False
-    error: str | None = None
-    attempt: int = Field(default=1, ge=1)
-    retry_of: str | None = None
-    created_at: datetime
-
-
-class TxJob(BaseModel):
-    id: str
-    station_id: str
-    target_language: str
-    source_object: str
-    output_object: str
-    duration_ms: int
-    attempt: int = 1
-    audio_filename: str = ""
-
-
-class TxConfirmRequest(BaseModel):
-    translation: str = Field(min_length=1, max_length=2000)
-
-    @field_validator("translation")
-    @classmethod
-    def validate_translation(cls, value: str) -> str:
-        normalized = value.strip()
-        if not normalized:
-            raise ValueError("translation must not be blank")
-        return normalized
-
-
-class TxHistoryPage(BaseModel):
-    items: list[TxDraft]
-    next_cursor: str | None = None
-
-
-class TxJobUpdate(BaseModel):
-    status: Literal["transmitting", "completed", "failed"]
-    error: str | None = Field(default=None, max_length=500)

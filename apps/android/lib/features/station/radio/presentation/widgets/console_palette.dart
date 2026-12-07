@@ -37,7 +37,7 @@ class ConsolePalette {
   final Color ink;
   final Color muted;
 
-  /// Held PTT and STOP CAPTURE.
+  /// ERROR and STOP CAPTURE.
   final Color transmit;
   final Color onTransmit;
 
@@ -117,9 +117,8 @@ TextStyle consoleState(
 /// row at least one touch target tall. No box and no radius; the cells around
 /// it are separated by hairlines instead.
 ///
-/// The HEARD, TRANSLATE TO and TRANSMIT IN fields all use this, so the three
-/// language fields keep one frame and one height as the TX dock and the RX
-/// strip are laid out independently.
+/// The HEARD and TRANSLATE TO fields both use this, so the language fields
+/// keep one frame and one height.
 class ConsoleField extends StatelessWidget {
   const ConsoleField({
     super.key,

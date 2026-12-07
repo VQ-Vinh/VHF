@@ -1,5 +1,9 @@
 # Repository Guidelines
 
+PRANA VHF is receive-only. Transmit (TX: hold-to-talk, TTS drafts, PTT/GPIO17
+keying, TX history) was removed from the product because maritime law forbids
+interfering with the radio's transmit circuit. Do not add it back.
+
 ## Project Structure & Module Organization
 
 The repository contains a Python 3.11+ desktop/Pi client and two FastAPI services:
@@ -49,11 +53,8 @@ Build an Android APK for a physical phone with `build_android_apk.bat`, or a Lin
 
 Do not automatically build an APK after routine Android source or UI changes. During normal iteration, run formatting, static analysis, and targeted tests only. Build an APK only when the user explicitly requests it, when APK/release packaging is the task itself, or when a Gradle/package/device-only issue cannot be validated by lighter checks. Do not rebuild merely to provide a fresh artifact after every edit.
 
-The same restraint applies to iOS. Xcode cannot run on the development Windows
-host, so the only iOS build is the `ios` CI job; do not push a branch merely to
-watch it compile. iOS ships no installable artifact: simulator builds are
-unsigned by design and there is no Apple Developer Program membership, so no
-`.ipa`, TestFlight or ad-hoc distribution exists to produce.
+The Flutter app targets Android only; the iOS platform folder and CI job were
+removed. Do not recreate `apps/android/ios/` unless iOS is explicitly back in scope.
 
 
 ## Fleet Operator Console
@@ -76,9 +77,6 @@ before changing it. The rules that are easy to break by accident:
   Never relax the `users/{uid}/...` prefix filter: a released-and-reclaimed
   Station would leak the previous owner's transcripts.
 - **Content limits follow the Station owner's plan**, never the operator's.
-- **Never auto-replay a failed transmission**, and never re-upload TX audio
-  after a network error — recover the draft by `X-Request-ID` instead. Both
-  risk a duplicate transmission on a live marine channel.
 - `PRANA_API_CONTROL_LEASE_ENABLED` must stay off until an Android build that
   understands view-only has actually shipped to users. An older build receiving
   `CONTROL_TAKEN` shows an untranslated error on a safety-adjacent device.
@@ -97,7 +95,7 @@ Follow standard Python style (4-space indentation, clear type hints, and `snake_
 
 ## Responsive UI Design
 
-Apply these rules to the Flutter app on both Android and iOS, and to Web Admin. They do not require
+Apply these rules to the Flutter app on Android, and to Web Admin. They do not require
 changing the Windows or Linux desktop UI unless that platform is explicitly in
 scope.
 
@@ -115,7 +113,7 @@ scope.
   ratios, whole-component scaling, and pixel offsets used to force alignment.
   Fixed values remain appropriate for borders, radii, icons, touch targets,
   padding, gaps, compact controls, and intentional bounded graphics such as a
-  map or steering wheel.
+  waveform or level meter.
 - Let localized text and accessibility text scaling determine height. Prefer
   wrapping or vertical reflow over ellipsis, clipping, shrinking an entire
   component, or horizontal scrolling. Inputs and actions must remain inside the
@@ -141,7 +139,7 @@ scope.
 - After UI changes, run the relevant formatter, static analysis, and targeted
   layout/widget tests, then the subsystem's full tests when practical. Inspect
   representative portrait and landscape renders. Keep mock/contract evidence
-  separate from real Station, RF, PTT, sensor, camera, or physical-device
+  separate from real Station, RF, sensor, camera, or physical-device
   verification claims.
 
 ## Testing Guidelines
@@ -179,23 +177,6 @@ When diagnosing Pi RX quality, first compare a raw `arecord` WAV with the
 Station-produced WAV. If raw capture is clear but Station audio is incomplete,
 inspect the Linux capture adapter and frame continuity before tuning VAD or
 changing Android/API playback.
-
-## Raspberry Pi TX and PTT Safety
-
-Raspberry Pi TX uses BCM GPIO17 active-high when `[ptt].enabled = true`; the
-shared default remains disabled so Windows/Laptop Stations use manual PTT. A Pi
-GPIO initialization failure must not stop RX or heartbeat, but it must publish
-`ptt_ready=false` and prevent TX claim. Never silently fall back to playback
-without PTT on a Pi configured for GPIO control.
-
-The required TX order is: pause RX capture, assert PTT, wait 400 ms key-up, play
-the final WAV, wait 300 ms tail, release PTT, then resume RX only when desired
-state is still running. Final WAV duration is limited to 120 seconds and the
-independent absolute watchdog is 122 seconds. All error, shutdown, SIGTERM and
-player-hang paths must release PTT. Failed TX is never replayed automatically.
-
-Use a dummy load or LED to validate GPIO timing and the hung-player watchdog
-before connecting the VHF PTT circuit. Channel-busy sensing is not implemented.
 
 ## Commit & Pull Request Guidelines
 

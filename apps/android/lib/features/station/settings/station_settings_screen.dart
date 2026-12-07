@@ -28,7 +28,6 @@ class StationSettingsScreen extends ConsumerStatefulWidget {
 class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
   String? mode;
   String? deviceId;
-  String? txDeviceId;
   late final StationSettingsController controller;
   @override
   void initState() {
@@ -58,19 +57,15 @@ class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
     required String selectedDevice,
     required bool modeChanged,
     required bool deviceChanged,
-    required String selectedTxDevice,
-    required bool txDeviceChanged,
   }) async {
     final saved = await controller.save(
       captureMode: modeChanged ? selectedMode : null,
       audioDeviceId: deviceChanged ? selectedDevice : null,
-      txAudioDeviceId: txDeviceChanged ? selectedTxDevice : null,
     );
     if (mounted && saved) {
       setState(() {
         mode = null;
         deviceId = null;
-        txDeviceId = null;
       });
     }
   }
@@ -97,7 +92,15 @@ class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
           () => _baseScaffold(
             body: const Center(child: CircularProgressIndicator()),
           ),
-      error: (error, _) => _baseScaffold(body: Center(child: Text('$error'))),
+      error:
+          (error, _) => _baseScaffold(
+            body: ErrorState(
+              title: AppLocalizations.of(context).loadFailedTitle,
+              message: localizedErrorMessage(context, error),
+              retryLabel: AppLocalizations.of(context).retry,
+              onRetry: () => ref.invalidate(stationProvider(widget.stationId)),
+            ),
+          ),
       data: (station) {
         if (station == null) {
           return _baseScaffold(
@@ -143,29 +146,7 @@ class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
 
     final modeChanged = selectedMode != station.desired.captureMode;
     final deviceChanged = selectedDevice != station.desired.audioDeviceId;
-    final outputDevices =
-        capabilities?.audioDevices
-            .where((item) => item.mode == 'device' && item.outputChannels > 0)
-            .toList() ??
-        const <StationAudioDevice>[];
-    var selectedTxDevice = txDeviceId ?? station.desired.txAudioDeviceId;
-    if (!outputDevices.any((item) => item.id == selectedTxDevice)) {
-      // VHF is half-duplex on one sound card, so transmit through the card we
-      // record on whenever it can play; otherwise take the only one that can.
-      selectedTxDevice =
-          outputDevices.any((item) => item.id == selectedDevice)
-              ? selectedDevice
-              : outputDevices.isEmpty
-              ? ''
-              : outputDevices.first.id;
-    }
-    // Nothing to ask while a single card can transmit. Add a second one and
-    // rescan, and the picker appears on its own.
-    final txChoiceNeeded = outputDevices.length > 1;
-    final txDeviceChanged = selectedTxDevice != station.desired.txAudioDeviceId;
-    final hasChanges =
-        (devices.isNotEmpty || outputDevices.isNotEmpty) &&
-        (modeChanged || deviceChanged || txDeviceChanged);
+    final hasChanges = devices.isNotEmpty && (modeChanged || deviceChanged);
     final operationPending =
         controller.saving || controller.applying || station.commandPending;
     final controlsEnabled =
@@ -273,48 +254,8 @@ class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
                       (item) => item.id == selectedDevice,
                     ),
                   ),
-                if (txChoiceNeeded) ...[
-                  const SizedBox(height: 18),
-                  Text(
-                    AppLocalizations.of(context).txOutputDevice,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  // RX and TX share one sound card, so they belong in one card.
-                  Semantics(
-                    label: AppLocalizations.of(context).txOutputDevice,
-                    child: DropdownButtonFormField<String>(
-                      key: const ValueKey('tx-output-device'),
-                      initialValue:
-                          selectedTxDevice.isEmpty ? null : selectedTxDevice,
-                      isExpanded: true,
-                      itemHeight: null,
-                      items:
-                          outputDevices
-                              .map(
-                                (device) => DropdownMenuItem(
-                                  value: device.id,
-                                  child: Text(device.name),
-                                ),
-                              )
-                              .toList(),
-                      onChanged:
-                          controlsEnabled
-                              ? (value) => setState(() => txDeviceId = value)
-                              : null,
-                    ),
-                  ),
-                ] else if (selectedTxDevice.isNotEmpty)
-                  // Silent auto-pick would hide where transmissions go.
-                  _TxRoute(
-                    key: const ValueKey('tx-output-route'),
-                    name:
-                        outputDevices
-                            .firstWhere((item) => item.id == selectedTxDevice)
-                            .name,
-                  ),
                 const SizedBox(height: 14),
-                // Last: the rescan refreshes the lists behind both dropdowns.
+                // Last: the rescan refreshes the device list behind the dropdown.
                 OutlinedButton.icon(
                   onPressed:
                       online && !operationPending && !controller.refreshing
@@ -333,25 +274,6 @@ class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          for (final module in [
-            ('Speed Device', Icons.speed),
-            ('Device 3', Icons.usb),
-            ('Device 4', Icons.usb),
-          ]) ...[
-            _SettingsCard(
-              title: module.$1,
-              child: Row(
-                children: [
-                  Icon(module.$2),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(AppLocalizations.of(context).modulePending),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
           _SettingsCard(
             title: AppLocalizations.of(context).stationInformation,
             child: Column(
@@ -382,19 +304,16 @@ class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
             ),
           ),
           if (controller.error != null)
-            _InlineMessage(
-              text: localizedServiceMessage(context, controller.error!),
-              color: Theme.of(context).colorScheme.error,
-              icon: Icons.error_outline,
+            NoticeCard(
+              message: localizedServiceMessage(context, controller.error!),
             ),
           if (controller.refreshResultKey != null)
-            _InlineMessage(
-              text: localizedServiceMessage(
+            NoticeCard(
+              message: localizedServiceMessage(
                 context,
                 controller.refreshResultKey!,
               ),
-              color: PranaTheme.brandBlue,
-              icon: Icons.info_outline,
+              tone: NoticeTone.info,
             ),
         ],
       ),
@@ -409,8 +328,6 @@ class _StationSettingsScreenState extends ConsumerState<StationSettingsScreen> {
                   selectedDevice: selectedDevice,
                   modeChanged: modeChanged,
                   deviceChanged: deviceChanged,
-                  selectedTxDevice: selectedTxDevice,
-                  txDeviceChanged: txDeviceChanged,
                 )
                 : null,
       ),
@@ -522,61 +439,6 @@ class _Notice extends StatelessWidget {
       color: const Color(0xFFFFF1D6),
       borderRadius: BorderRadius.circular(12),
       child: Padding(padding: const EdgeInsets.all(12), child: Text(text)),
-    ),
-  );
-}
-
-class _InlineMessage extends StatelessWidget {
-  const _InlineMessage({
-    required this.text,
-    required this.color,
-    required this.icon,
-  });
-
-  final String text;
-  final Color color;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 19, color: color),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: TextStyle(color: color))),
-      ],
-    ),
-  );
-}
-
-/// Where transmissions leave the Station when there is only one way out.
-class _TxRoute extends StatelessWidget {
-  const _TxRoute({super.key, required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14),
-    child: Row(
-      children: [
-        const Icon(
-          Icons.volume_up_outlined,
-          size: 17,
-          color: PranaTheme.brandBlue,
-        ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            '${AppLocalizations.of(context).txOutputVia}: $name',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
     ),
   );
 }

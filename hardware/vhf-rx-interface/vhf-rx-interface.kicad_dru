@@ -1,0 +1,19 @@
+(version 1)
+
+# Ship-side (primary) copper must stay >= 3 mm from everything on the Pi side.
+# Pads with no connection (T1 pin 2 sits between the primary pins) are not isolation targets.
+# T1 (Bourns SM-LP-5001) is rated 2000 VRMS; this keeps the board from undoing that.
+(rule "isolation_primary"
+	(condition "A.NetClass == 'Primary' && B.NetClass != 'Primary' && B.NetName != '' && B.NetName != 'unconnected-*' && B.Type != 'Hole'")
+	(constraint clearance (min 3mm)))
+
+# Mounting holes are tied to Pi GND through metal standoffs.
+(rule "isolation_primary_holes"
+	(condition "A.NetClass == 'Primary' && B.Type == 'Hole'")
+	(constraint hole_clearance (min 3mm)))
+
+# HRO TYPE-C-31-M-12 land pattern puts the GND pads 0.233 mm from the d0.60 locating NPTH.
+# That is the vendor's geometry; keep it and relax hole clearance for J2 only (fab min 0.2 mm).
+(rule "J2 vendor land pattern"
+  (constraint hole_clearance (min 0.2mm))
+  (condition "A.Parent == 'J2' && B.Parent == 'J2'"))

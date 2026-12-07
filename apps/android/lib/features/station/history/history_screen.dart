@@ -1,11 +1,9 @@
 import 'package:prana_mobile/core/service_messages.dart';
 import 'package:prana_mobile/l10n/app_localizations.dart';
 import 'package:prana_mobile/core/responsive.dart';
-import 'dart:async';
 import 'package:prana_mobile/app/di/history_providers.dart';
 import 'package:prana_mobile/app/di/auth_providers.dart';
 import 'package:prana_mobile/domain/radio/results.dart';
-import 'package:prana_mobile/domain/radio/history_audio_engine.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,9 +11,6 @@ import 'package:intl/intl.dart';
 
 import 'package:prana_mobile/core/widgets.dart';
 import 'package:prana_mobile/features/station/shared/widgets/translation_result_card.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_draft.dart';
-
-enum HistoryMode { rx, tx }
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({
@@ -42,7 +37,6 @@ class HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   StationHistoryDay? selectedDay;
   late Future<List<StationHistoryDay>> days;
-  HistoryMode mode = HistoryMode.rx;
 
   int get timezoneOffsetMinutes => DateTime.now().timeZoneOffset.inMinutes;
 
@@ -55,29 +49,13 @@ class HistoryScreenState extends ConsumerState<HistoryScreen> {
     days = _loadDays();
   }
 
-  Future<List<StationHistoryDay>> _loadDays() {
-    final api = ref.read(historyControllerProvider);
-    return mode == HistoryMode.rx
-        ? api.stationHistoryDays(
-          widget.stationId,
-          timezoneOffsetMinutes: timezoneOffsetMinutes,
-          timezone: timezoneName,
-        )
-        : api.txHistoryDays(
-          widget.stationId,
-          timezoneOffsetMinutes: timezoneOffsetMinutes,
-          timezone: timezoneName,
-        );
-  }
-
-  void _selectMode(HistoryMode value) {
-    if (value == mode) return;
-    setState(() {
-      mode = value;
-      selectedDay = null;
-      days = _loadDays();
-    });
-  }
+  Future<List<StationHistoryDay>> _loadDays() => ref
+      .read(historyControllerProvider)
+      .stationHistoryDays(
+        widget.stationId,
+        timezoneOffsetMinutes: timezoneOffsetMinutes,
+        timezone: timezoneName,
+      );
 
   Future<void> _refresh() async {
     final refreshed = _loadDays();
@@ -90,23 +68,14 @@ class HistoryScreenState extends ConsumerState<HistoryScreen> {
     final user = ref.watch(authStateProvider).value;
     if (user == null) return const SizedBox.shrink();
     if (selectedDay != null) {
-      return mode == HistoryMode.rx
-          ? _DayHistory(
-            active: widget.active,
-            stationId: widget.stationId,
-            day: selectedDay!,
-            timezoneOffsetMinutes: timezoneOffsetMinutes,
-            timezoneName: timezoneName,
-            onBack: () => setState(() => selectedDay = null),
-          )
-          : _TxDayHistory(
-            active: widget.active,
-            stationId: widget.stationId,
-            day: selectedDay!,
-            timezoneOffsetMinutes: timezoneOffsetMinutes,
-            timezoneName: timezoneName,
-            onBack: () => setState(() => selectedDay = null),
-          );
+      return _DayHistory(
+        active: widget.active,
+        stationId: widget.stationId,
+        day: selectedDay!,
+        timezoneOffsetMinutes: timezoneOffsetMinutes,
+        timezoneName: timezoneName,
+        onBack: () => setState(() => selectedDay = null),
+      );
     }
     return ResponsiveScaffold(
       appBar:
@@ -125,26 +94,17 @@ class HistoryScreenState extends ConsumerState<HistoryScreen> {
               ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<HistoryMode>(
-                segments: const [
-                  ButtonSegment(value: HistoryMode.rx, label: Text('RX')),
-                  ButtonSegment(value: HistoryMode.tx, label: Text('TX')),
-                ],
-                selected: {mode},
-                onSelectionChanged: (value) => _selectMode(value.first),
-              ),
-            ),
-          ),
           Expanded(
             child: FutureBuilder<List<StationHistoryDay>>(
               future: days,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return Center(child: Text('${snapshot.error}'));
+                  return ErrorState(
+                    title: AppLocalizations.of(context).loadFailedTitle,
+                    message: localizedErrorMessage(context, snapshot.error),
+                    retryLabel: AppLocalizations.of(context).retry,
+                    onRetry: _refresh,
+                  );
                 }
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -152,14 +112,8 @@ class HistoryScreenState extends ConsumerState<HistoryScreen> {
                 if (snapshot.data!.isEmpty) {
                   return EmptyState(
                     icon: Icons.history,
-                    title:
-                        (mode == HistoryMode.rx
-                            ? AppLocalizations.of(context).noHistoryDays
-                            : AppLocalizations.of(context).txHistoryEmpty),
-                    subtitle:
-                        (mode == HistoryMode.rx
-                            ? AppLocalizations.of(context).noHistoryDaysBody
-                            : AppLocalizations.of(context).txHistoryEmptyBody),
+                    title: AppLocalizations.of(context).noHistoryDays,
+                    subtitle: AppLocalizations.of(context).noHistoryDaysBody,
                   );
                 }
                 return RefreshIndicator(
@@ -211,249 +165,6 @@ class HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 }
 
-class _TxDayHistory extends ConsumerStatefulWidget {
-  const _TxDayHistory({
-    required this.stationId,
-    required this.day,
-    required this.timezoneOffsetMinutes,
-    required this.timezoneName,
-    required this.onBack,
-    this.active = true,
-  });
-
-  final String stationId;
-  final StationHistoryDay day;
-  final int timezoneOffsetMinutes;
-  final String? timezoneName;
-  final VoidCallback onBack;
-  final bool active;
-
-  @override
-  ConsumerState<_TxDayHistory> createState() => _TxDayHistoryState();
-}
-
-class _TxDayHistoryState extends ConsumerState<_TxDayHistory>
-    with WidgetsBindingObserver {
-  final search = TextEditingController();
-  late final HistoryAudioEngine player;
-  late Future<List<TxDraft>> jobs;
-  String query = '';
-  String? playingId;
-  int _playbackEpoch = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    player = ref.read(historyAudioEngineProvider)();
-    jobs = ref
-        .read(historyControllerProvider)
-        .txHistoryDayJobs(
-          widget.stationId,
-          widget.day.apiDate,
-          timezoneOffsetMinutes: widget.timezoneOffsetMinutes,
-          timezone: widget.timezoneName,
-        );
-  }
-
-  @override
-  void dispose() {
-    _playbackEpoch++;
-    WidgetsBinding.instance.removeObserver(this);
-    search.dispose();
-    player.dispose();
-    super.dispose();
-  }
-
-  @override
-  void didUpdateWidget(covariant _TxDayHistory oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!widget.active && oldWidget.active) {
-      _stopPlayback();
-    }
-  }
-
-  void _stopPlayback() {
-    _playbackEpoch++;
-    player.stop();
-    playingId = null;
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) {
-      _stopPlayback();
-      if (mounted) setState(() {});
-    }
-  }
-
-  Future<void> _play(TxDraft job) async {
-    if (!job.outputAvailable || !widget.active) return;
-    final epoch = ++_playbackEpoch;
-    if (playingId == job.id) {
-      await player.stop();
-      if (mounted) setState(() => playingId = null);
-      return;
-    }
-    setState(() => playingId = job.id);
-    try {
-      await player.play(widget.stationId, job.id);
-    } catch (error) {
-      if (mounted && widget.active && epoch == _playbackEpoch) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
-      }
-    } finally {
-      if (mounted && epoch == _playbackEpoch) {
-        setState(() => playingId = null);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final date = DateFormat('dd/MM/yyyy').format(widget.day.date);
-    return ResponsiveScaffold(
-      appBar: ResponsiveHeader(
-        leading: IconButton(
-          onPressed: widget.onBack,
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: Text(AppLocalizations.of(context).historyDayTitle(date)),
-      ),
-      body: FutureBuilder<List<TxDraft>>(
-        future: jobs,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final filtered =
-              snapshot.data!.where((job) {
-                final content =
-                    '${job.transcript} ${job.translation}'.toLowerCase();
-                return content.contains(query.toLowerCase());
-              }).toList();
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: TextField(
-                  controller: search,
-                  onChanged: (value) => setState(() => query = value),
-                  decoration: InputDecoration(
-                    hintText: AppLocalizations.of(context).historySearch,
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                ),
-              ),
-              Expanded(
-                child:
-                    filtered.isEmpty
-                        ? EmptyState(
-                          icon: Icons.send_outlined,
-                          title: AppLocalizations.of(context).txHistoryEmpty,
-                          subtitle:
-                              AppLocalizations.of(context).txHistoryEmptyBody,
-                        )
-                        : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
-                          itemCount: filtered.length,
-                          separatorBuilder:
-                              (_, _) => const SizedBox(height: 10),
-                          itemBuilder:
-                              (_, index) => _TxHistoryCard(
-                                job: filtered[index],
-                                playing: playingId == filtered[index].id,
-                                onPlay: () => _play(filtered[index]),
-                              ),
-                        ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _TxHistoryCard extends StatelessWidget {
-  const _TxHistoryCard({
-    required this.job,
-    required this.playing,
-    required this.onPlay,
-  });
-
-  final TxDraft job;
-  final bool playing;
-  final VoidCallback onPlay;
-
-  @override
-  Widget build(BuildContext context) {
-    final time =
-        job.createdAt == null
-            ? '--:--:--'
-            : DateFormat.Hms().format(job.createdAt!.toLocal());
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '$time  ·  ${job.detectedLanguage.toUpperCase()} → '
-                    '${job.targetLanguage.toUpperCase()}  ·  '
-                    '${txStatusLabel(AppLocalizations.of(context), job.status)}',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                ),
-                IconButton(
-                  tooltip: AppLocalizations.of(context).playAudio,
-                  onPressed: job.outputAvailable ? onPlay : null,
-                  icon: Icon(
-                    playing
-                        ? Icons.stop_circle_outlined
-                        : Icons.volume_up_outlined,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(job.transcript),
-            const SizedBox(height: 10),
-            Text(
-              job.translation,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                if (job.translationEdited)
-                  Chip(
-                    label: Text(AppLocalizations.of(context).txHistoryEdited),
-                  ),
-                Chip(
-                  label: Text(
-                    AppLocalizations.of(context).txHistoryAttempt(job.attempt),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _DayHistory extends ConsumerStatefulWidget {
   const _DayHistory({
     required this.stationId,
@@ -483,15 +194,17 @@ class _DayHistoryState extends ConsumerState<_DayHistory> {
   @override
   void initState() {
     super.initState();
-    results = ref
-        .read(historyControllerProvider)
-        .stationHistoryDayResults(
-          widget.stationId,
-          widget.day.apiDate,
-          timezoneOffsetMinutes: widget.timezoneOffsetMinutes,
-          timezone: widget.timezoneName,
-        );
+    results = _loadResults();
   }
+
+  Future<List<TranslationResult>> _loadResults() => ref
+      .read(historyControllerProvider)
+      .stationHistoryDayResults(
+        widget.stationId,
+        widget.day.apiDate,
+        timezoneOffsetMinutes: widget.timezoneOffsetMinutes,
+        timezone: widget.timezoneName,
+      );
 
   @override
   void dispose() {
@@ -517,7 +230,12 @@ class _DayHistoryState extends ConsumerState<_DayHistory> {
         future: results,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            return ErrorState(
+              title: AppLocalizations.of(context).loadFailedTitle,
+              message: localizedErrorMessage(context, snapshot.error),
+              retryLabel: AppLocalizations.of(context).retry,
+              onRetry: () => setState(() => results = _loadResults()),
+            );
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());

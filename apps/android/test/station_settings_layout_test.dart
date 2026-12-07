@@ -32,7 +32,6 @@ void main() {
       retryGeneration: 0,
       captureMode: captureMode,
       audioDeviceId: audioDeviceId,
-      txAudioDeviceId: 'device-id',
       generation: desiredGeneration,
     ),
     observedGeneration: observedGeneration,
@@ -141,53 +140,27 @@ void main() {
     expect(saveButton(tester).onPressed, isNull);
   });
 
-  testWidgets('one sound card asks nothing but still says where TX goes', (
-    tester,
-  ) async {
-    await tester.pumpWidget(harness(station()));
-    await tester.pumpAndSettle();
-
-    // Half-duplex on a single card: no second question to answer.
-    expect(find.text('VHF Device'), findsOneWidget);
-    expect(find.text('Đầu ra TX'), findsNothing);
-    expect(find.byKey(const ValueKey('tx-output-device')), findsNothing);
-    // ...but the route is stated rather than silently assumed.
-    expect(find.byKey(const ValueKey('tx-output-route')), findsOneWidget);
-    expect(
-      find.textContaining('Phát TX qua: USB Audio Device: - (hw:3,0)'),
-      findsOneWidget,
-    );
-    // The Laptop-only wording is gone; a Station can be a Pi.
-    expect(find.textContaining('Laptop'), findsNothing);
-  });
-
-  testWidgets('a second sound card brings the TX picker back', (tester) async {
+  testWidgets('the device card asks only for the RX input', (tester) async {
+    // Even with two output-capable cards there is nothing to transmit through.
     await tester.pumpWidget(harness(station(secondSoundCard: true)));
     await tester.pumpAndSettle();
 
-    final txField = find.byKey(const ValueKey('tx-output-device'));
-    expect(txField, findsOneWidget);
+    expect(find.byKey(const ValueKey('tx-output-device')), findsNothing);
     expect(find.byKey(const ValueKey('tx-output-route')), findsNothing);
-    expect(find.text('Thiết bị phát (TX)'), findsOneWidget);
+    expect(find.textContaining('TX'), findsNothing);
+    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
 
-    // One card holds the title, both dropdowns, and the rescan.
     final audioCard = find.ancestor(
       of: find.text('VHF Device'),
       matching: find.byType(Card),
     );
-    expect(audioCard, findsOneWidget);
-    expect(find.descendant(of: audioCard, matching: txField), findsOneWidget);
     final rescan = find.widgetWithText(OutlinedButton, 'Quét lại thiết bị');
     expect(find.descendant(of: audioCard, matching: rescan), findsOneWidget);
-
-    // RX device, then TX device, then the rescan that refreshes both.
     final rxTop = tester.getTopLeft(find.text('Thiết bị âm thanh')).dy;
-    final txTop = tester.getTopLeft(txField).dy;
-    expect(txTop, greaterThan(rxTop));
-    expect(tester.getTopLeft(rescan).dy, greaterThan(txTop));
-
-    // TX still defaults to the card RX records on.
+    expect(tester.getTopLeft(rescan).dy, greaterThan(rxTop));
     expect(saveButton(tester).onPressed, isNull);
+    // The Laptop-only wording is gone; a Station can be a Pi.
+    expect(find.textContaining('Laptop'), findsNothing);
   });
 
   testWidgets('settings layout fits a narrow screen with scaled text', (
@@ -202,9 +175,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('VHF Device'), findsOneWidget);
+    // Settings carry the VHF device only; the old placeholder modules are gone.
     for (final name in ['Speed Device', 'Device 3', 'Device 4']) {
-      await tester.scrollUntilVisible(find.text(name), 150);
-      expect(find.text(name), findsOneWidget);
+      expect(find.text(name, skipOffstage: false), findsNothing);
     }
     await tester.scrollUntilVisible(find.text('Thông tin Station'), 250);
     expect(find.text('Thông tin Station'), findsOneWidget);

@@ -1,10 +1,6 @@
 import 'package:prana_mobile/l10n/app_localizations.dart';
 import 'package:prana_mobile/features/station/history/history_screen.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_phase.dart';
-import 'package:prana_mobile/app/di/telemetry_providers.dart';
-import 'telemetry_instruments_test.dart' show TestTelemetry;
 import 'dart:async';
-import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -21,15 +17,12 @@ import 'package:prana_mobile/core/theme.dart';
 import 'package:prana_mobile/domain/station/station.dart';
 import 'package:prana_mobile/domain/radio/history_repository.dart';
 import 'package:prana_mobile/domain/radio/results.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_draft.dart';
 import 'package:prana_mobile/domain/radio/speech_engine.dart';
 import 'package:prana_mobile/domain/radio/source_audio_engine.dart';
 import 'package:prana_mobile/features/station/workspace/station_workspace_screen.dart';
 import 'package:prana_mobile/features/station/workspace/station_tab.dart';
 import 'package:prana_mobile/runtime/station/station_runtime_host.dart';
 import 'support/fake_station_repository.dart';
-import 'support/fake_tx_repository.dart';
-import 'support/test_recorder.dart';
 
 class _User extends Fake implements User {
   @override
@@ -64,7 +57,6 @@ class _History implements HistoryRepository {
   @override
   Future<List<StationHistoryDay>> days(
     String stationId, {
-    required bool tx,
     required int offset,
     String? timezone,
   }) async => [];
@@ -75,22 +67,13 @@ class _History implements HistoryRepository {
     required int offset,
     String? timezone,
   }) async => [];
-  @override
-  Future<List<TxDraft>> txJobs(
-    String stationId,
-    String date, {
-    required int offset,
-    String? timezone,
-  }) async => [];
-  @override
-  Future<Uint8List> txAudio(String stationId, String jobId) async =>
-      Uint8List(0);
 }
 
 void main() {
   for (final (running, initialPage) in [
-    (false, 'control'),
-    (true, 'control'),
+    (false, 'live'),
+    (true, 'live'),
+    // A saved link from before the Control tab was removed opens Live.
     (false, 'control'),
     (false, 'history'),
     (false, 'settings'),
@@ -142,10 +125,6 @@ void main() {
           station,
           updates: projectionChanges.stream,
         );
-        final recorder = TestRecorder();
-        var recorderCreations = 0;
-        final telemetry = TestTelemetry();
-        final txRepository = FakeTxRepository(processingDelay: Duration.zero);
         final speech = _Speech();
         final results = StreamController<List<TranslationResult>>.broadcast();
         final router = GoRouter(
@@ -176,10 +155,6 @@ void main() {
                 yield* authChanges.stream;
               }),
               stationRepositoryProvider.overrideWithValue(repository),
-              txRepositoryProvider.overrideWithValue(() => txRepository),
-              txRecorderProvider.overrideWithValue(
-                () => recorderCreations++ == 0 ? recorder : TestRecorder(),
-              ),
               accountProvider.overrideWith((ref) async => <String, dynamic>{}),
               apiHealthProvider.overrideWith((ref) => Stream.value(true)),
               stationClockProvider.overrideWith((ref) => Stream.value(now)),
@@ -187,7 +162,6 @@ void main() {
               speechEngineProvider.overrideWithValue(speech),
               sourceAudioEngineProvider.overrideWithValue(_Audio()),
               historyRepositoryProvider.overrideWithValue(_History()),
-              telemetryRepositoryProvider.overrideWithValue(telemetry),
             ],
             child: MaterialApp.router(
               theme: PranaTheme.light(),
@@ -211,6 +185,14 @@ void main() {
           tester.element(find.byType(StationWorkspaceScreen)),
         );
         final session = container.read(stationSessionProvider('s'));
+        bool sessionDisposed() {
+          try {
+            return !ChangeNotifier.debugAssertNotDisposed(session);
+          } on FlutterError {
+            return true;
+          }
+        }
+
         Future<void> settlePage() async {
           for (var i = 0; i < 4; i++) {
             await tester.pump(const Duration(milliseconds: 100));
@@ -222,90 +204,37 @@ void main() {
           await settlePage();
         }
 
+        // Live is the only primary page; History and Settings open from it.
+        final onLive = find.byKey(const ValueKey('live-history-button'));
         Future<void> openPage(String page) async {
-          while (find
-              .byKey(const ValueKey('station-tab-control'))
-              .evaluate()
-              .isEmpty) {
+          while (onLive.evaluate().isEmpty) {
             await backPage();
           }
-          if (page == 'history') {
-            await tester.tap(find.byKey(const ValueKey('station-tab-live')));
-            await settlePage();
-          }
+          if (page == 'live') return;
           final finder = find.byKey(
-            ValueKey(switch (page) {
-              'history' => 'live-history-button',
-              'settings' => 'station-settings-button',
-              _ => 'station-tab-$page',
-            }),
+            ValueKey(
+              page == 'history'
+                  ? 'live-history-button'
+                  : 'station-settings-button',
+            ),
           );
           await tester.ensureVisible(finder);
           await tester.tap(finder);
           await settlePage();
         }
 
-        if (initialPage != 'control') {
-          expect(
-            find.byKey(const ValueKey('station-tab-control')),
-            findsNothing,
-          );
+        if (initialPage == 'history' || initialPage == 'settings') {
+          expect(onLive, findsNothing);
           await backPage();
           expect(
             router.routeInformationProvider.value.uri.path,
-            initialPage == 'history'
-                ? '/stations/s/live'
-                : '/stations/s/control',
+            '/stations/s/live',
           );
         }
-        await openPage('control');
-        expect(
-          find.byKey(const ValueKey('station-tab-control')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('station-tab-control')),
-          findsOneWidget,
-        );
-        expect(find.byKey(const ValueKey('station-tab-live')), findsOneWidget);
-        expect(find.byKey(const ValueKey('station-tab-history')), findsNothing);
-        expect(
-          find.byKey(const ValueKey('station-tab-settings')),
-          findsNothing,
-        );
-        expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
-        await openPage('settings');
-        expect(find.byKey(const ValueKey('station-tab-control')), findsNothing);
-        await backPage();
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          '/stations/s/control',
-        );
-        await openPage('control');
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('steering-right')),
-        );
-        await tester.tap(find.byKey(const ValueKey('steering-right')));
-        await tester.pump();
-        expect(
-          tester
-              .widget<Text>(find.byKey(const ValueKey('steering-angle')))
-              .data,
-          contains('5°'),
-        );
-        await openPage('settings');
-        await backPage();
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          '/stations/s/control',
-        );
-        expect(
-          tester
-              .widget<Text>(find.byKey(const ValueKey('steering-angle')))
-              .data,
-          contains('5°'),
-        );
         await openPage('live');
+        expect(onLive, findsOneWidget);
+        // One primary page: no tab strip.
+        expect(find.byKey(const ValueKey('station-tab-live')), findsNothing);
         expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
         await openPage('settings');
         await backPage();
@@ -313,7 +242,6 @@ void main() {
           router.routeInformationProvider.value.uri.path,
           '/stations/s/live',
         );
-        await openPage('control');
 
         results.add([]);
         await tester.pump();
@@ -335,7 +263,7 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(speech.spoken, ['New RX result']);
-        for (final tab in ['live', 'control', 'history', 'settings', 'live']) {
+        for (final tab in ['live', 'history', 'settings', 'live']) {
           await openPage(tab);
           for (var i = 0; i < 4; i++) {
             await tester.pump(const Duration(milliseconds: 100));
@@ -347,12 +275,9 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         await openPage('history');
-        await tester.tap(find.text('TX'));
-        await settlePage();
         final historyState = tester.state<HistoryScreenState>(
           find.byType(HistoryScreen),
         );
-        expect(historyState.mode, HistoryMode.tx);
         await openPage('settings');
         await backPage();
         expect(
@@ -361,7 +286,6 @@ void main() {
         );
         await openPage('history');
         expect(tester.state(find.byType(HistoryScreen)), same(historyState));
-        expect(historyState.mode, HistoryMode.tx);
         await backPage();
         if (!running) {
           await openPage('settings');
@@ -382,74 +306,7 @@ void main() {
           });
           await backPage();
         }
-        expect(telemetry.watches, 1);
-        if (running) {
-          session.tx.startRecording();
-          await tester.pump(const Duration(milliseconds: 200));
-          await tester.tap(find.byKey(const ValueKey('station-tab-control')));
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(recorder.stops, 1);
-          expect(session.tx.state.phase, TxPhase.reviewReady);
-          expect(find.byKey(const ValueKey('tx-review-view')), findsNothing);
-          expect(txRepository.lastConfirmedTranslation, isNull);
-          await openPage('live');
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(find.byKey(const ValueKey('tx-review-view')), findsOneWidget);
-          await tester.enterText(
-            find.byKey(const ValueKey('tx-translation-editor')),
-            'Edited translation',
-          );
-          Navigator.of(
-            tester.element(find.byKey(const ValueKey('tx-review-view'))),
-          ).pop();
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          await openPage('settings');
-          await tester.pump(const Duration(milliseconds: 200));
-          await openPage('live');
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(find.byKey(const ValueKey('tx-review-view')), findsNothing);
-          await tester.tap(find.byKey(const ValueKey('tx-open-review')));
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(
-            tester
-                .widget<TextField>(
-                  find.byKey(const ValueKey('tx-translation-editor')),
-                )
-                .controller!
-                .text,
-            'Edited translation',
-          );
-          Navigator.of(
-            tester.element(find.byKey(const ValueKey('tx-review-view'))),
-          ).pop();
-          await tester.pump(const Duration(milliseconds: 400));
-          final confirming = session.tx.confirmTransmission(
-            'Edited translation',
-          );
-          await session.tx.confirmTransmission('Duplicate');
-          await tester.tap(find.byKey(const ValueKey('station-tab-control')));
-          await tester.pump(const Duration(milliseconds: 100));
-          expect(session.tx.state.phase, TxPhase.processing);
-          await tester.pump(const Duration(milliseconds: 900));
-          expect(session.tx.state.phase, TxPhase.queued);
-          await tester.pump(const Duration(seconds: 1));
-          expect(session.tx.state.phase, TxPhase.transmitting);
-          await tester.pump(const Duration(seconds: 1));
-          await confirming;
-          expect(session.tx.state.phase, TxPhase.completed);
-          expect(txRepository.lastConfirmedTranslation, 'Edited translation');
-        }
-        if (!running && initialPage == 'control') {
+        if (!running && initialPage == 'live') {
           for (final size in [
             const Size(320, 800),
             const Size(375, 800),
@@ -477,7 +334,7 @@ void main() {
                   isNull,
                   reason: '$size / $scale / $locale',
                 );
-                for (final tab in ['control', 'live', 'history', 'settings']) {
+                for (final tab in ['live', 'history', 'settings']) {
                   await openPage(tab);
                   await tester.pump(const Duration(milliseconds: 200));
                   await tester.pump();
@@ -486,45 +343,6 @@ void main() {
                     isNull,
                     reason: '$tab / $size / $scale / $locale',
                   );
-                  if (tab == 'control' || tab == 'live') {
-                    final where = 'tabs on $tab / $size / $scale / $locale';
-                    final tabs = [
-                      for (final key in const ['control', 'live'])
-                        tester.getRect(
-                          find.byKey(ValueKey('station-tab-$key')),
-                        ),
-                    ];
-                    final frame = tester.getRect(
-                      find.byType(IndexedStack).first,
-                    );
-                    final span = tabs.last.right - tabs.first.left;
-                    // Equal tabs that never stop short of the frame's right
-                    // edge; when they fit, they run edge to edge exactly.
-                    for (final cell in tabs.skip(1)) {
-                      expect(
-                        cell.width,
-                        closeTo(tabs.first.width, .5),
-                        reason: where,
-                      );
-                    }
-                    expect(
-                      span,
-                      greaterThanOrEqualTo(frame.width - .5),
-                      reason: where,
-                    );
-                    if (span <= frame.width + .5) {
-                      expect(
-                        tabs.first.left,
-                        closeTo(frame.left, .5),
-                        reason: where,
-                      );
-                      expect(
-                        tabs.last.right,
-                        closeTo(frame.right, .5),
-                        reason: where,
-                      );
-                    }
-                  }
                 }
               }
             }
@@ -534,13 +352,13 @@ void main() {
         expect(repository.watches, 1);
         expect(session.state.station?.sessionId, 'existing-session');
         expect(session.state.station?.desired.generation, 7);
-        expect(recorder.disposals, 0);
+        expect(sessionDisposed(), isFalse);
         expect(speech.spoken, ['New RX result']);
         tester.view.physicalSize = const Size(1024, 768);
         tester.platformDispatcher.textScaleFactorTestValue = 1;
         tester.platformDispatcher.localesTestValue = const [Locale('en')];
         await tester.pump();
-        await openPage('control');
+        await openPage('live');
         await tester.tap(find.byKey(const ValueKey('workspace-back')));
         for (var i = 0; i < 5; i++) {
           await tester.pump(const Duration(milliseconds: 100));
@@ -557,8 +375,7 @@ void main() {
           find.byType(StationWorkspaceScreen, skipOffstage: false),
           findsNothing,
         );
-        expect(telemetry.stream.hasListener, false);
-        expect(recorder.disposals, 0);
+        expect(sessionDisposed(), isFalse);
         results.add([
           TranslationResult(
             requestId: 'after-back',
@@ -588,7 +405,7 @@ void main() {
           expect(second.stationId, 'second-station');
           expect(second.uid, 'owner');
           expect(identical(second, session), false);
-          expect(recorder.disposals, 1);
+          expect(sessionDisposed(), isTrue);
           projectionChanges.add(null);
           for (var i = 0; i < 10; i++) {
             await tester.pump();
@@ -600,7 +417,7 @@ void main() {
           await tester.pump();
         }
         expect(container.read(activeSpeechStationProvider), isNull);
-        expect(recorder.disposals, 1);
+        expect(sessionDisposed(), isTrue);
         authChanges.add(null);
         for (var i = 0; i < 5; i++) {
           await tester.pump();
@@ -612,7 +429,6 @@ void main() {
         await projectionChanges.close();
         await authChanges.close();
         await results.close();
-        await telemetry.stream.close();
       },
     );
   }

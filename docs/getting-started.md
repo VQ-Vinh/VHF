@@ -11,7 +11,8 @@ hoặc build PRANA ELEX. Hướng dẫn thao tác trên App nằm trong
 
 - Điện thoại Android và APK PRANA ELEX.
 - Laptop Windows 10/11 hoặc Raspberry Pi 4B làm Station.
-- USB SoundCard có audio input cho RX và audio output cho TX.
+- USB SoundCard có audio input cho RX (sản phẩm chỉ thu; TX đã được gỡ vì luật
+  hàng hải không cho can thiệp mạch phát của máy VHF).
 - Kết nối Internet cho App và Station.
 - Tài khoản PRANA ELEX đã xác minh email và còn hiệu lực.
 
@@ -71,7 +72,7 @@ Chạy Station cùng Android Emulator:
 ```
 
 Kết nối USB SoundCard, sau đó mở **Cài đặt Station** trên App, quét lại thiết bị
-và chọn đúng `RX INPUT` cùng `TX OUTPUT`. START chỉ thành công khi input đã chọn
+và chọn đúng `RX INPUT`. START chỉ thành công khi input đã chọn
 tồn tại.
 
 ## Raspberry Pi Station
@@ -91,7 +92,7 @@ provision thiết bị và in QR trên terminal. Quét QR đó bằng PRANA ELEX
 Nếu chưa publish release, cài từ file build tay:
 
 ```bash
-sudo ./install.sh --deb prana-elex_1.1.0_arm64.deb
+sudo ./install.sh --deb prana-elex_1.2.2_arm64.deb
 ```
 
 Các tùy chọn:
@@ -214,45 +215,6 @@ dừng App. Kiểm tra điện thoại thật kết nối ADB:
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices -l
 ```
 
-## iOS
-
-Ứng dụng Flutter có thư mục nền tảng `apps/android/ios/`, nhưng phạm vi iOS hiện
-tại **chỉ tới Simulator**, và chỉ chạy trên CI.
-
-### Vì sao không build được tại chỗ
-
-Apple yêu cầu macOS và Xcode để compile iOS, chạy Simulator và ký gói. Máy phát
-triển của dự án chạy Windows, nên không có cách nào build iOS tại chỗ — đây là
-giới hạn của Apple chứ không phải của dự án.
-
-Thay vào đó, job `iOS simulator build` trong `.github/workflows/ci.yml` chạy trên
-`macos-latest`. Nó kích hoạt khi PR đụng `apps/android/` (trừ riêng thư mục
-`android/`), build cho Simulator, khởi động Simulator, mở app và chụp màn hình.
-
-### Xem kết quả
-
-Mở lần chạy CI của PR, tải artifact `ios-simulator`:
-
-- `Runner-simulator.app.zip` — kéo thả vào Simulator trên một máy Mac là chạy
-  được. **Không cài được lên iPhone thật.**
-- `launch-at-*s.png` — ảnh chụp ở ba mốc trong quá trình khởi động.
-- `Podfile.lock` — sinh trên runner; commit vào repo để ghim phiên bản pod.
-
-### Những gì iOS chưa có
-
-- **Không có file cài lên máy thật.** `.ipa`, TestFlight và ad-hoc đều bắt buộc
-  Apple Developer Program ($99/năm), hiện dự án không có.
-- **Không có flavor.** Flavor trên iOS cần Xcode scheme; bản build dùng
-  `--dart-define-from-file` để nạp cấu hình.
-- **Không kiểm được trên Simulator:** camera (Simulator không có camera nên quét
-  QR không chạy), micro (runner không có input audio nên TX không kiểm được),
-  Google Sign-In (chưa cấu hình iOS OAuth client).
-- **Icon vẫn là icon mặc định của Flutter**, chưa có bộ icon PRANA như Android.
-
-Ảnh chụp Simulator dùng để xác nhận app **compile và khởi động được** trên iOS.
-Việc kiểm tra bố cục giao diện vẫn dựa vào widget test, vốn phủ rộng hơn nhiều —
-xem `apps/android/test/responsive_screens_test.dart`.
-
 ## Backend local
 
 Backend local chỉ dành cho developer. Đăng nhập ADC:
@@ -332,7 +294,21 @@ Build trực tiếp trên Raspberry Pi 4B Bookworm ARM64:
 ./buildlinux
 ```
 
-Để build và publish `.deb` từ Pi bằng GitHub CLI:
+Cách phát hành thông thường là đẩy tag: workflow `Raspberry Pi release` build
+`.deb` trên runner `ubuntu-24.04-arm`, bên trong container Debian Bookworm, rồi
+đính kèm package và checksum vào GitHub Release. Không cần Pi, không cần build
+tay.
+
+```bash
+git tag v1.2.0 && git push origin v1.2.0
+```
+
+Container phải là Bookworm chứ không phải Ubuntu của runner: PyInstaller link
+bundle vào glibc của máy build, nên build trên glibc mới hơn sẽ tạo ra gói
+không cài được trên Raspberry Pi OS Bookworm.
+
+Để build và publish `.deb` thủ công từ Pi bằng GitHub CLI (chỉ dùng khi CI
+không khả dụng):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/VQ-Vinh/VHF/main/release-pi.sh | bash
@@ -359,16 +335,12 @@ Station lưu dữ liệu theo cấu trúc:
 
 ```text
 VHF_Storage/
-├── RX/
-│   ├── audio/YYYY/MM/DD/
-│   └── results/YYYY/MM/DD/
-└── TX/
-    ├── source/YYYY/MM/DD/
-    ├── output/YYYY/MM/DD/
+└── RX/
+    ├── audio/YYYY/MM/DD/
     └── results/YYYY/MM/DD/
 ```
 
-RX/TX dùng tên `YYYYMMDD_HHMMSS_####`. Dữ liệu legacy trong
+RX dùng tên `YYYYMMDD_HHMMSS_####`. Dữ liệu legacy trong
 `VHF_Storage/audio` và `VHF_Storage/results` vẫn được đọc, không bắt buộc
 migration.
 
