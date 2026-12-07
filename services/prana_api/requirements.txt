@@ -1,13 +1,13 @@
-fastapi==0.141.1
-uvicorn[standard]==0.52.4
-python-multipart==0.0.32
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
 pydantic==2.13.5
 pydantic-settings==2.15.0
-firebase-admin==7.5.0
-google-cloud-firestore==2.30.0
+firebase-admin==7.6.0
+google-cloud-firestore==2.34.2
 google-cloud-storage==3.14.1
-google-genai==2.23.0
+google-genai==2.34.0
 cryptography==50.0.1
 httpx==0.28.1
 # python:*-slim ships no system tz database, so zoneinfo finds nothing without this.
-tzdata==2026.3
+tzdata==2026.6
