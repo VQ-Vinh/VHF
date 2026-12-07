@@ -1,10 +1,4 @@
 import 'package:prana_mobile/runtime/station/station_session.dart';
-import 'package:prana_mobile/runtime/vhf/tx_controller.dart';
-import 'package:prana_mobile/data/radio/tx_recorder.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_recorder.dart';
-import 'package:prana_mobile/data/radio/api_tx_repository.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_repository.dart';
-import 'package:prana_mobile/app/di/account_providers.dart';
 import 'package:prana_mobile/app/di/station_providers.dart';
 import 'package:prana_mobile/app/di/auth_providers.dart';
 import 'package:prana_mobile/data/radio/flutter_speech_engine.dart';
@@ -66,16 +60,6 @@ final liveResultsProvider = StreamProvider.autoDispose.family<
   );
 });
 
-final txRecorderProvider = Provider<TxRecorder Function()>(
-  (ref) => PhoneTxRecorder.new,
-);
-final txRepositoryProvider = Provider<TxRepository Function()>((ref) {
-  final api = ref.watch(apiProvider);
-  final storage = ref.watch(secureStorageProvider);
-  final uid =
-      ref.watch(authStateProvider.select((value) => value.value?.uid)) ?? '';
-  return () => ApiTxRepository(api, storage: storage, identityScope: uid);
-});
 final stationSessionProvider = ChangeNotifierProvider.autoDispose
     .family<StationSession, String>((ref, stationId) {
       final uid =
@@ -96,11 +80,6 @@ final stationSessionProvider = ChangeNotifierProvider.autoDispose
                     retry: retry,
                   ),
         ),
-        tx: TxController(
-          stationId: stationId,
-          repository: ref.watch(txRepositoryProvider)(),
-          recorder: ref.watch(txRecorderProvider)(),
-        ),
       );
       void sync() {
         final station = ref.read(stationProvider(stationId)).value;
@@ -108,14 +87,12 @@ final stationSessionProvider = ChangeNotifierProvider.autoDispose
         session.synchronize(
           station,
           ref.read(stationClockProvider).value ?? DateTime.now(),
-          ref.read(planEntitlementsProvider),
           ref.read(apiHealthProvider).value ?? false,
         );
       }
 
       ref.listen(stationProvider(stationId), (_, _) => sync());
       ref.listen(stationClockProvider, (_, _) => sync());
-      ref.listen(planEntitlementsProvider, (_, _) => sync());
       ref.listen(apiHealthProvider, (_, _) => sync());
       sync();
       return session;

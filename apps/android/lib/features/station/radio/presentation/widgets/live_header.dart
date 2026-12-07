@@ -12,8 +12,9 @@ class LiveHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.online,
     required this.ux,
     required this.onToggle,
-    this.txController,
     this.channel,
+    this.apiOnline,
+    this.now,
     this.embedded = false,
     this.toolbarHeight = 64,
   });
@@ -22,10 +23,13 @@ class LiveHeader extends StatelessWidget implements PreferredSizeWidget {
   final bool online;
   final LiveUxState ux;
   final VoidCallback? onToggle;
-  final TxController? txController;
 
   /// Null leaves the channel cell out, for callers that have no source.
   final VhfChannel? channel;
+
+  /// Null leaves the API/clock strip out, for callers that have no source.
+  final bool? apiOnline;
+  final DateTime? now;
   final bool embedded;
   final double toolbarHeight;
 
@@ -45,20 +49,7 @@ class LiveHeader extends StatelessWidget implements PreferredSizeWidget {
             ? SizedBox(width: 48, child: BackButton(color: palette.ink))
             : null;
 
-    Widget rx() =>
-        txController == null
-            ? _RxCell(stationState: stationDisplayState, online: online)
-            : AnimatedBuilder(
-              animation: txController!,
-              builder:
-                  (context, _) => _RxCell(
-                    stationState: stationDisplayState,
-                    online: online,
-                    txActive:
-                        txController!.state.phase == TxPhase.recording ||
-                        txController!.state.phase == TxPhase.transmitting,
-                  ),
-            );
+    Widget rx() => _RxCell(stationState: stationDisplayState, online: online);
 
     _CaptureCell capture({required bool stacked}) => _CaptureCell(
       station: station,
@@ -75,51 +66,115 @@ class LiveHeader extends StatelessWidget implements PreferredSizeWidget {
         color: palette.panel,
         border: Border(bottom: BorderSide(color: palette.hairline)),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // One row while the capture cell still fits beside the readouts;
-          // under a large text scale it drops to its own full-width row
-          // rather than squeezing the labels until they clip.
-          final scale = MediaQuery.textScalerOf(context);
-          final oneRow =
-              constraints.maxWidth >=
-              scale.scale(channel == null ? 250 : 320) +
-                  (back == null ? 0 : 48);
-          final readouts = <Widget>[
-            if (back != null) back,
-            if (channel != null) ...[
-              _ChannelCell(channel: channel!, width: constraints.maxWidth),
-              _Rule(palette: palette),
-            ],
-            Expanded(child: rx()),
-          ];
-          if (oneRow) {
-            return IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ...readouts,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // One row while the capture cell still fits beside the readouts;
+              // under a large text scale it drops to its own full-width row
+              // rather than squeezing the labels until they clip.
+              final scale = MediaQuery.textScalerOf(context);
+              final oneRow =
+                  constraints.maxWidth >=
+                  scale.scale(channel == null ? 250 : 320) +
+                      (back == null ? 0 : 48);
+              final readouts = <Widget>[
+                if (back != null) back,
+                if (channel != null) ...[
+                  _ChannelCell(channel: channel!, width: constraints.maxWidth),
                   _Rule(palette: palette),
-                  capture(stacked: false),
                 ],
-              ),
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+                Expanded(child: rx()),
+              ];
+              if (oneRow) {
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ...readouts,
+                      _Rule(palette: palette),
+                      capture(stacked: false),
+                    ],
+                  ),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: readouts,
+                    ),
+                  ),
+                  Divider(height: 1, thickness: 1, color: palette.hairline),
+                  capture(stacked: true),
+                ],
+              );
+            },
+          ),
+          if (apiOnline != null) ...[
+            Divider(height: 1, thickness: 1, color: palette.hairline),
+            _StatusStrip(apiOnline: apiOnline!, now: now),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The API link and the time, on one strip that wraps rather than clips when
+/// the text is large.
+class _StatusStrip extends StatelessWidget {
+  const _StatusStrip({required this.apiOnline, required this.now});
+  final bool apiOnline;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = ConsolePalette.of(context);
+    final utc = now?.toUtc();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 4,
+        children: [
+          Row(
+            key: const ValueKey('live-api-status'),
             mainAxisSize: MainAxisSize.min,
             children: [
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: readouts,
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: apiOnline ? palette.ok : palette.transmit,
+                  shape: BoxShape.circle,
                 ),
               ),
-              Divider(height: 1, thickness: 1, color: palette.hairline),
-              capture(stacked: true),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  apiOnline ? l10n.apiReady : 'API OFFLINE',
+                  style: consoleState(palette, size: 11, color: palette.ink),
+                ),
+              ),
             ],
-          );
-        },
+          ),
+          if (utc != null)
+            Text(
+              '${utc.hour.toString().padLeft(2, '0')}:'
+              '${utc.minute.toString().padLeft(2, '0')} UTC',
+              key: const ValueKey('live-utc-clock'),
+              style: consoleState(palette, size: 11, color: palette.muted),
+            ),
+        ],
       ),
     );
   }
@@ -191,14 +246,9 @@ class _ChannelCell extends StatelessWidget {
 }
 
 class _RxCell extends StatelessWidget {
-  const _RxCell({
-    required this.stationState,
-    required this.online,
-    this.txActive = false,
-  });
+  const _RxCell({required this.stationState, required this.online});
   final String stationState;
   final bool online;
-  final bool txActive;
 
   @override
   Widget build(BuildContext context) {
@@ -206,11 +256,10 @@ class _RxCell extends StatelessWidget {
     // The Station reports VAD speech as "recording"; on a radio console that
     // is the channel carrying a transmission, so it reads RECEIVING.
     final state = stationState == 'RECORDING' ? 'RECEIVING' : stationState;
-    final label = txActive ? 'TX' : 'RX $state';
-    final live =
-        txActive || online && (state == 'LISTENING' || state == 'RECEIVING');
+    final label = 'RX $state';
+    final live = online && (state == 'LISTENING' || state == 'RECEIVING');
     final color =
-        txActive || state == 'ERROR'
+        state == 'ERROR'
             ? palette.transmit
             : live || state == 'STARTING' || state == 'STOPPING'
             ? palette.accent

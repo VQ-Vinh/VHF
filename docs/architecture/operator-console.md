@@ -3,10 +3,14 @@
 Desktop app (`apps/windows/`) không còn là client dịch thuật cục bộ. Nó là
 **console vận hành đội Station**: một tài khoản có quyền `fleet_operator` nhìn
 thấy mọi Station trong hệ thống, gắn vào một Station bất kỳ, chiếm quyền điều
-khiển, xem Live VHF và phát sóng TX.
+khiển RX (Start/Stop) và xem Live VHF.
 
 Pipeline WASAPI cục bộ đã được gỡ khỏi UI. Nó vẫn sống trong Windows Station
-headless (`prana_windows.station`) và `cli.py`; console chỉ dùng micro cho TX.
+headless (`prana_windows.station`) và `cli.py`; console không dùng micro.
+
+Console không phát sóng: TX đã được gỡ khỏi sản phẩm vì luật hàng hải không cho
+can thiệp vào mạch phát của máy VHF. Control lease vẫn giữ vì nó bảo vệ lệnh RX
+Start/Stop.
 
 ## Console khác Web Admin ở đâu
 
@@ -17,7 +21,7 @@ Hai công cụ, hai mô hình đe doạ. Đừng để cái này mọc thành c�
 | Danh tính | IAP + allowlist email, không phải Firebase user | Firebase user có cờ `fleet_operator` |
 | Truy cập dữ liệu | Firestore trực tiếp bằng service account | REST qua `prana_api`, không bao giờ đụng Firestore |
 | Nội dung (transcript/audio) | **Không có, cố ý** | Toàn bộ |
-| Điều khiển | Chỉ một nút Stop | Start/Stop, ngôn ngữ, thiết bị, TX |
+| Điều khiển | Chỉ một nút Stop | Start/Stop, ngôn ngữ, thiết bị |
 | Sở hữu | Chuyển/giải phóng Station, quản lý user và gói cước | Không |
 
 ## Quyền `fleet_operator`
@@ -129,8 +133,7 @@ Renew phải sống sót qua minimize-to-tray: mất quyền âm thầm trong l�
 ## Ngưỡng online
 
 `STATION_ONLINE_SECONDS = 15` (`prana_core/console/models.py`), khớp Android và
-Web Admin. Các cổng TX trong `services/prana_api/main.py` **cố ý giữ 20 s**;
-siết lại sẽ đổi hành vi của người dùng TX hiện tại mà console chẳng được lợi gì.
+Web Admin.
 
 ## Tìm kiếm fleet
 
@@ -138,37 +141,6 @@ Firestore không có substring search. `GET /v1/operator/stations?query=` khớp
 mã Station **chính xác**, email chủ sở hữu **chính xác**, hoặc **tiền tố** tên.
 Không lọc-một-trang-rồi-gọi-là-search — cách đó âm thầm bỏ sót kết quả ở trang
 sau. Giới hạn này được nêu ngay trong UI.
-
-## TX của operator
-
-Đây là hành động hệ quả cao nhất trong toàn hệ thống: nó kích máy phát VHF thật
-của khách hàng.
-
-Các route `/v1/operator/stations/{id}/tx/*` gọi lại **chính handler của chủ**,
-chỉ thêm ba thứ:
-
-1. bắt buộc đang giữ control lease,
-2. ghi `operator_audit` **trước** khi kích sóng, để một request bị ngắt giữa
-   chừng vẫn để lại dấu vết,
-3. draft được lập dưới uid **của chủ Station**, nên hạn mức, thư mục lưu trữ và
-   lịch sử TX của Station vẫn nhất quán với một lần phát do chủ tự thực hiện.
-
-Phía console (`prana_core/console/tx_phase.py`, port từ
-`apps/android/lib/runtime/vhf/tx_controller.dart`) giữ đủ mọi quy tắc an toàn:
-
-- `X-Request-ID` làm khoá idempotency; lỗi mạng **khôi phục bằng GET draft**,
-  tuyệt đối không upload mù lần nữa,
-- **không bao giờ tự phát lại** một lần phát thất bại; và khi Station biến mất
-  giữa lúc đang phát, chỉ cho retry sau khi server đã chốt draft thành `failed`
-  (nó có thể đã thực sự lên sóng),
-- điều kiện tiên quyết: online + running + `ptt_ready` + không có lệnh đang bay
-  + **đang giữ lease**,
-- hộp thoại xác nhận nêu rõ tên Station và email chủ sở hữu, hỏi **một lần mỗi
-  lần gắn** — không phải mỗi lần phát: một hộp thoại lặp lại sẽ bị bấm qua mà
-  không đọc, tệ hơn là không có.
-
-Cưỡng chế chiếm quyền **không cắt ngang** một lần phát đang diễn ra: lease được
-cấp, nhưng điều kiện TX từ chối bằng `409 TX_BUSY` khi còn job của người khác.
 
 ## Rủi ro đã biết
 
@@ -209,8 +181,8 @@ sản phẩm; Station Workspace theo console.
   đổi theme. Màu thay đổi theo trạng thái đi qua dynamic property + luật QSS.
 - **Icon là pixmap nướng cứng màu.** Dùng `bind_icon` (tự vẽ lại khi đổi theme),
   hoặc tự tạo lại icon trong handler `theme.changed` nếu glyph phụ thuộc trạng thái.
-- **Dừng thu (hổ phách) khác phát sóng (đỏ).** Android dùng chung màu đỏ cho
-  "STOP CAPTURE" và PTT đang giữ; desktop cố ý tách hai màu vì hậu quả khác hẳn nhau.
+- **Dừng thu (hổ phách) khác lỗi (đỏ).** Token đỏ vẫn mang tên lịch sử `transmit`
+  và chỉ còn dùng cho ERROR/STOP.
 - Mọi cặp chữ/nền đạt WCAG AA ở cả hai theme; test tính tỉ lệ tương phản.
 - Logo, icon `.ico`, ảnh installer và bản sao font đều sinh từ
   `tools/packaging/generate_brand_assets.py`. Đừng vẽ tay asset desktop riêng.

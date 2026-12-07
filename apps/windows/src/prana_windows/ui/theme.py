@@ -32,7 +32,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QColor, QPalette
 
 # Accessibility notes, measured rather than assumed:
-#   `transmit` on the dark console panel is 3.48:1 and `text_muted` on the light
+#   `danger` on the dark console panel is 3.48:1 and `text_muted` on the light
 #   canvas is 4.27:1 -- both below 4.5:1. The Flutter app only uses them for
 #   dots, borders and bold uppercase labels, where the 3:1 threshold applies.
 #   Do not move them onto small body text; every other pair here is >= 4.6:1.
@@ -66,15 +66,11 @@ LIGHT: dict[str, str] = {
     "console_ink": "#0D2B4F",
     "console_muted": "#607983",
     # Signalling
-    "transmit": "#B12F40",
-    "transmit_hover": "#C63A4C",
-    "on_transmit": "#FFFFFF",
+    "danger": "#B12F40",
     "ok": "#21835A",
     "ok_soft": "#E3F4EB",
-    # Stop-RX is amber, NOT `transmit`. The Flutter console reuses red for
-    # "STOP CAPTURE" and for a held PTT, which puts one colour on "stop
-    # receiving" and on "transmit on a live marine channel". Those two have
-    # very different consequences, so the desktop keeps them apart.
+    # Stop-RX is amber, NOT `danger`: stopping reception is a normal command,
+    # not an error, so the desktop keeps the two apart.
     "stop": "#F4B942",
     "stop_hover": "#FFC957",
     "on_stop": "#2D2106",
@@ -132,9 +128,7 @@ DARK: dict[str, str] = {
     "console_ink": "#E0EEF7",
     "console_muted": "#8AA4B8",
     # Signalling
-    "transmit": "#C33F4F",
-    "transmit_hover": "#D95464",
-    "on_transmit": "#FFFFFF",
+    "danger": "#C33F4F",
     "ok": "#3FD69A",
     "ok_soft": "#12372A",
     "stop": "#E3B341",

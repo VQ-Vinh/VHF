@@ -47,21 +47,9 @@ class TranslationConfig(BaseModel):
     target_language: str = "en"
 
 
-class PttConfig(BaseModel):
-    enabled: bool = False
-    gpio_pin: int = Field(default=17, ge=0)
-    active_high: bool = True
-    key_up_delay_ms: int = Field(default=400, ge=0, le=5000)
-    tail_delay_ms: int = Field(default=300, ge=0, le=5000)
-    watchdog_seconds: float = Field(default=122.0, gt=0, le=300)
-
-
 class LocalStorageConfig(BaseModel):
     audio_dir: Path = Path("./VHF_Storage/RX/audio")
     result_dir: Path = Path("./VHF_Storage/RX/results")
-    tx_source_dir: Path = Path("./VHF_Storage/TX/source")
-    tx_output_dir: Path = Path("./VHF_Storage/TX/output")
-    tx_result_dir: Path = Path("./VHF_Storage/TX/results")
     # IANA name pushed down from the owner's account via desired state. Empty
     # means "use this machine's clock", which is the pre-existing behaviour.
     timezone: str = ""
@@ -80,7 +68,6 @@ class AppConfig(BaseModel):
 
     backend: BackendConfig = Field(default_factory=BackendConfig)
     translation: TranslationConfig = Field(default_factory=TranslationConfig)
-    ptt: PttConfig = Field(default_factory=PttConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
 
     @classmethod
@@ -99,9 +86,6 @@ class AppConfig(BaseModel):
         self.general.data_dir = storage_root
         self.storage.local.audio_dir = (storage_root / "RX" / "audio").resolve()
         self.storage.local.result_dir = (storage_root / "RX" / "results").resolve()
-        self.storage.local.tx_source_dir = (storage_root / "TX" / "source").resolve()
-        self.storage.local.tx_output_dir = (storage_root / "TX" / "output").resolve()
-        self.storage.local.tx_result_dir = (storage_root / "TX" / "results").resolve()
 
 def load_config(config_path: str | Path = Path("config/default.toml"), base_dir: Path | None = None) -> AppConfig:
     cfg = AppConfig.from_toml(config_path)

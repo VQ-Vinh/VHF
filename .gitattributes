@@ -7,3 +7,6 @@
 # Upstream font licences ship verbatim, trailing spaces and all.
 /apps/android/assets/fonts/*-OFL.txt -whitespace
 /apps/windows/src/prana_windows/ui/resources/fonts/*-OFL.txt -whitespace
+# CAD exports and vendor footprints ship exactly as their tools wrote them.
+/hardware/**/*.step -whitespace
+/hardware/**/*.kicad_mod -whitespace

@@ -43,20 +43,6 @@ def station_audio_filename(
     return candidate, f"{date:%Y/%m/%d}"
 
 
-def tx_date_path(audio_filename: str, *, fallback: datetime) -> str:
-    """Return the TX date path derived from the job's logical filename.
-
-    Source, output and result of one job share the logical filename, so
-    deriving the date from it keeps the three objects in the same folder even
-    when a retry gives the clone a newer created_at.
-    """
-    try:
-        date = datetime.strptime(audio_filename[:8], "%Y%m%d")
-    except (ValueError, TypeError):
-        date = fallback
-    return f"{date:%Y/%m/%d}"
-
-
 def station_storage_objects(
     station_id: str,
     station_name: str,
@@ -269,50 +255,3 @@ class CloudStorageArchive:
         if not blob.exists():
             return None
         return blob.download_as_bytes()
-
-    def archive_tx_source(
-        self,
-        station_id: str,
-        station_name: str,
-        audio_filename: str,
-        date_path: str,
-        source: bytes,
-    ) -> str:
-        station_folder = station_storage_folder(station_name, station_id)
-        source_object = (
-            f"VHF-Storage/{station_folder}/TX/source/"
-            f"{date_path}/{audio_filename}"
-        )
-        self.bucket.blob(source_object).upload_from_string(
-            source,
-            content_type="audio/wav",
-        )
-        return source_object
-
-    def archive_tx_output(
-        self,
-        station_id: str,
-        station_name: str,
-        audio_filename: str,
-        date_path: str,
-        output: bytes,
-        metadata: dict,
-    ) -> str:
-        station_folder = station_storage_folder(station_name, station_id)
-        output_object = (
-            f"VHF-Storage/{station_folder}/TX/output/"
-            f"{date_path}/{audio_filename}"
-        )
-        result_object = (
-            f"VHF-Storage/{station_folder}/TX/result/{date_path}/"
-            f"{audio_filename.removesuffix('.wav')}.json"
-        )
-        self.bucket.blob(output_object).upload_from_string(
-            output,
-            content_type="audio/wav",
-        )
-        self.bucket.blob(result_object).upload_from_string(
-            json.dumps(metadata, ensure_ascii=False, default=str),
-            content_type="application/json",
-        )
-        return output_object

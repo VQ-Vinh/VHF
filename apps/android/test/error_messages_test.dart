@@ -16,7 +16,7 @@ DioException _apiError(String code, {int status = 400}) {
       requestOptions: options,
       statusCode: status,
       data: {
-        'detail': {'code': code, 'message': 'Invalid TX transition'},
+        'detail': {'code': code, 'message': 'Invalid state transition'},
       },
     ),
     type: DioExceptionType.badResponse,
@@ -43,7 +43,7 @@ Future<BuildContext> _context(WidgetTester tester, Locale locale) async {
 
 void main() {
   test('server detail.message never becomes the displayed text', () {
-    final failure = PranaApiFailure.fromDio(_apiError('TX_INVALID_STATE'));
+    final failure = PranaApiFailure.fromDio(_apiError('INVALID_STATE'));
     expect(failure.messageKey, 'error_request_failed');
   });
 
@@ -53,7 +53,7 @@ void main() {
       'error_request_failed',
     );
     expect(
-      errorMessageKey(StateError('TX_SESSION_CLOSED')),
+      errorMessageKey(StateError('SESSION_CLOSED')),
       'error_request_failed',
     );
     expect(
@@ -126,11 +126,9 @@ void main() {
         final context = await _context(tester, locale);
         final l10n = AppLocalizations.of(context);
         expect(
-          localizedServiceMessage(context, 'Invalid TX transition'),
+          localizedServiceMessage(context, 'Invalid state transition'),
           l10n.errorRequestFailed,
         );
-        expect(txStatusLabel(l10n, 'some_new_status'), l10n.txStatusUnknown);
-        expect(txStatusLabel(l10n, 'cancelled'), isNot('cancelled'));
       },
     );
   }

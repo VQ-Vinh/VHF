@@ -354,19 +354,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioSource => 'Audio source';
 
   @override
-  String get txOutputDevice => 'Transmit device (TX)';
-
-  @override
-  String get txOutputVia => 'TX plays through';
-
-  @override
-  String get txStartRequiredShort => 'START FIRST';
-
-  @override
-  String get txTranslationEditHint =>
-      'Edit the text that will be spoken before sending';
-
-  @override
   String get stationInformation => 'Station information';
 
   @override
@@ -412,40 +399,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historySearch => 'Search transcripts or translations';
 
   @override
-  String get txHistoryEmpty => 'No TX history yet';
-
-  @override
-  String get txHistoryEmptyBody =>
-      'Confirmed TX transmissions will appear here.';
-
-  @override
-  String get txHistoryEdited => 'Edited';
-
-  @override
-  String txHistoryAttempt(Object attempt) {
-    return 'Attempt $attempt';
-  }
-
-  @override
   String get playAudio => 'Play audio';
-
-  @override
-  String get txStatusSynthesizing => 'Synthesizing';
-
-  @override
-  String get txStatusQueued => 'Queued';
-
-  @override
-  String get txStatusClaimed => 'Claimed';
-
-  @override
-  String get txStatusTransmitting => 'Transmitting';
-
-  @override
-  String get txStatusCompleted => 'Completed';
-
-  @override
-  String get txStatusFailed => 'Failed';
 
   @override
   String get forgotPassword => 'Forgot password';
@@ -568,161 +522,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Speech playback failed. Check the phone Text-to-Speech engine.';
 
   @override
-  String get txTitle => 'Transmit a translation over VHF';
-
-  @override
-  String get txSubtitle =>
-      'Hold PTT to speak, then review the translation before transmission.';
-
-  @override
-  String get txHoldToTalk => 'HOLD TO TALK';
-
-  @override
-  String get txReleaseToStop => 'RELEASE TO STOP';
-
-  @override
-  String get txTransmitIn => 'Transmit in';
-
-  @override
-  String get txReviewShort => 'REVIEW';
-
-  @override
-  String get txDoneShort => 'DONE';
-
-  @override
-  String get txProcessingShort => 'TRANSLATING';
-
-  @override
-  String get txQueuedShort => 'QUEUED';
-
-  @override
-  String get txTransmittingShort => 'TRANSMITTING';
-
-  @override
-  String get txRecording => 'Recording voice';
-
-  @override
-  String get txPttHint =>
-      'Hold the button while speaking. Release it to create a translation.';
-
-  @override
-  String txMaxDuration(Object seconds) {
-    return 'Maximum $seconds seconds per transmission.';
-  }
-
-  @override
-  String get txProcessing => 'Preparing translation';
-
-  @override
-  String get txProcessingBody =>
-      'PRANA is transcribing, translating, and preparing a sample voice.';
-
-  @override
-  String get txReviewTitle => 'Review before transmission';
-
-  @override
-  String get txTranscript => 'Recognized speech';
-
-  @override
-  String get txTranslation => 'Translation to transmit';
-
-  @override
-  String get txTransmit => 'Transmit over VHF';
-
-  @override
-  String get txCancel => 'Discard draft';
-
-  @override
-  String get txQueued => 'Waiting for Station';
-
-  @override
-  String get txQueuedBody =>
-      'The translation is ready and waiting for its transmission turn.';
-
-  @override
-  String get txTransmitting => 'Station is transmitting';
-
-  @override
-  String get txTransmittingBody =>
-      'RX is paused while the TX signal is being transmitted.';
-
-  @override
-  String get txCompleted => 'Transmission complete';
-
-  @override
-  String get txCompletedBody =>
-      'The Station released PTT and returned to RX mode.';
-
-  @override
-  String get txNewMessage => 'Create another transmission';
-
-  @override
-  String get txStationOffline =>
-      'The Station is offline. TX cannot be started.';
-
-  @override
-  String get txStationOfflineDuringTx =>
-      'Connection to the Station was lost during transmission. The TX result is unconfirmed.';
-
-  @override
-  String get txPttUnavailable =>
-      'PTT control is unavailable. Check the Station GPIO or configuration.';
-
-  @override
-  String get txRetryWaitingStation =>
-      'Wait for the Station to reconnect and confirm failure before retrying.';
-
-  @override
-  String get txRecordingShort => 'RECORDING';
-
-  @override
-  String get txReleaseHint => 'Release to finish';
-
-  @override
-  String get txStationBusy => 'Another device is currently using this Station.';
-
-  @override
-  String get txChannelBusy =>
-      'The VHF channel is busy. The transmission was cancelled.';
-
-  @override
-  String get txExpired => 'The TX session expired. Please record it again.';
-
-  @override
-  String get txProcessingFailed =>
-      'The translation could not be prepared. Please try again.';
-
-  @override
-  String get txAudioTooLong =>
-      'The recording exceeds the allowed duration. Please record it again.';
-
-  @override
-  String get txOutputTooLong =>
-      'The translated audio exceeds 120 seconds. Shorten the text and try again.';
-
-  @override
-  String get txSynthesisTimeout =>
-      'TX audio synthesis timed out. The job stopped safely; retry manually.';
-
-  @override
-  String get txPlaybackTimeout =>
-      'TX playback timed out. PTT was released safely; check the Station.';
-
-  @override
-  String get txTransmissionFailed =>
-      'The Station could not transmit the translation.';
-
-  @override
-  String get txDiscardTitle => 'Discard the current TX draft?';
-
-  @override
-  String get txDiscardBody =>
-      'The untransmitted recording or translation will be deleted.';
-
-  @override
-  String get txDiscard => 'Discard and leave';
-
-  @override
   String get countryLanguageUnavailable =>
       'Only an English interface is currently available for this country.';
 
@@ -794,18 +593,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorSegmentFailed => 'This segment could not be translated.';
-
-  @override
-  String get txStatusProcessing => 'Processing';
-
-  @override
-  String get txStatusReviewReady => 'Awaiting review';
-
-  @override
-  String get txStatusCancelled => 'Cancelled';
-
-  @override
-  String get txStatusUnknown => 'Unknown';
 
   @override
   String get loadFailedTitle => 'Couldn\'t load data';

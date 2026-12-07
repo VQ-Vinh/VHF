@@ -17,7 +17,6 @@ PLAN_CATALOG = (
         max_devices=2,
         max_stations=2,
         history_past_days=0,
-        tx_max_recording_seconds=60,
     ),
     Plan(
         id="plus",
@@ -32,7 +31,6 @@ PLAN_CATALOG = (
         max_devices=2,
         max_stations=2,
         history_past_days=7,
-        tx_max_recording_seconds=60,
     ),
     Plan(
         id="pro",
@@ -47,7 +45,6 @@ PLAN_CATALOG = (
         max_devices=2,
         max_stations=2,
         history_past_days=30,
-        tx_max_recording_seconds=60,
     ),
 )
 

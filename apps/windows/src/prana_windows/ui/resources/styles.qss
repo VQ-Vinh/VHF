@@ -247,23 +247,6 @@ QFrame#LeaseBanner[lease="none"] #LeaseLabel { color: ${console_muted}; }
 /* Live page: the workspace has one page, Live VHF */
 #LivePage { background: ${console_bg}; }
 
-/* Transmit */
-#TxPanel { background: ${console_panel}; border-top: 1px solid ${hairline}; }
-#TxTitle { font-size: 10px; font-weight: 750; letter-spacing: .8px; color: ${console_muted}; }
-#TxRecordButton { min-width: 150px; background: ${transmit}; color: ${on_transmit}; border-color: ${transmit}; font-weight: 750; }
-#TxRecordButton:hover { background: ${transmit_hover}; border-color: ${transmit_hover}; }
-QPushButton#TxRecordButton[recording="true"] { background: ${transmit}; border-color: ${transmit}; }
-#TxStatus { font-size: 11px; font-weight: 650; color: ${console_muted}; }
-QLabel#TxStatus[phase="failed"] { color: ${error_text}; }
-QLabel#TxStatus[phase="completed"] { color: ${ok}; }
-QLabel#TxStatus[phase="transmitting"] { color: ${transmit}; }
-#TxReview { background: ${console_panel}; border: 1px solid ${hairline}; border-radius: 10px; }
-#TxTranscript { font-size: 13px; color: ${text_secondary}; }
-#TxTranslation {
-    background: ${input_bg}; border: 1px solid ${input_border}; border-radius: 8px;
-    padding: 6px 9px; font-size: 14px; color: ${text};
-}
-
 #ThemeToggle {
     background: transparent; border: 1px solid transparent;
     border-radius: 8px; padding: 0;
@@ -276,13 +259,13 @@ QLabel#ListeningDot[state="listening"], QLabel#ListeningLabel[state="listening"]
 QLabel#ListeningDot[state="recording"], QLabel#ListeningLabel[state="recording"] { color: ${console_accent}; }
 QLabel#ListeningDot[state="starting"], QLabel#ListeningLabel[state="starting"] { color: ${warn_icon}; }
 QLabel#ListeningDot[state="stopping"], QLabel#ListeningLabel[state="stopping"] { color: ${warn_icon}; }
-QLabel#ListeningDot[state="error"], QLabel#ListeningLabel[state="error"] { color: ${transmit}; }
+QLabel#ListeningDot[state="error"], QLabel#ListeningLabel[state="error"] { color: ${danger}; }
 QLabel#ListeningDot[state="stopped"], QLabel#ListeningLabel[state="stopped"] { color: ${console_muted}; }
 QLabel#GcsDot[api="ok"], QLabel#GcsLabel[api="ok"] { color: ${ok}; }
 QLabel#GcsDot[api="ready"], QLabel#GcsLabel[api="ready"] { color: ${console_accent}; }
 QLabel#GcsDot[api="retry"], QLabel#GcsLabel[api="retry"],
 QLabel#GcsDot[api="starting"], QLabel#GcsLabel[api="starting"] { color: ${warn_icon}; }
-QLabel#GcsDot[api="error"], QLabel#GcsLabel[api="error"] { color: ${transmit}; }
+QLabel#GcsDot[api="error"], QLabel#GcsLabel[api="error"] { color: ${danger}; }
 QLabel#GcsDot[api="off"], QLabel#GcsLabel[api="off"] { color: ${console_muted}; }
 
 #AuthMessage { font-size: 12px; }
@@ -307,7 +290,7 @@ QCheckBox::indicator:checked { background: ${accent}; border-color: ${accent}; }
 /* Typography -- the split console_palette.dart makes on the phone.
    Archivo for captions and headings, Roboto Mono for states and numerals.
    Every list ends in a system face so a missing font degrades, not breaks. */
-#LangLabel, #FeedHeader, #TxTitle, #ChatSource {
+#LangLabel, #FeedHeader, #ChatSource {
     font-family: "Archivo", "Segoe UI", sans-serif; font-weight: 700; font-size: 10px;
 }
 #RxLabel, #PhaseLabel, #ListeningLabel, #GcsLabel {

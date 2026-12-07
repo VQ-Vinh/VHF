@@ -68,7 +68,7 @@ DEB="installers/linux/prana-elex_${VERSION}_arm64.deb"
 if [[ "$SKIP_BUILD" -eq 1 ]]; then
     say "Bo qua build theo yeu cau."
 else
-    say "Build goi $VERSION. Lan dau mat 15-30 phut (bien dich torch, lgpio)."
+    say "Build goi $VERSION. Lan dau mat 15-30 phut (bien dich torch)."
     ./buildlinux
 fi
 

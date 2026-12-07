@@ -1,7 +1,6 @@
 import 'package:prana_mobile/l10n/app_localizations.dart';
 import 'package:prana_mobile/core/responsive.dart';
 import 'package:prana_mobile/core/widgets.dart';
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,7 +29,6 @@ class StationWorkspaceScreen extends ConsumerStatefulWidget {
 class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
   final _visited = <StationPage>{};
   final _historyKey = GlobalKey<HistoryScreenState>();
-  bool _leaving = false;
   StationPage _settingsReturn = StationPage.live;
   @override
   void initState() {
@@ -52,16 +50,10 @@ class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
   void _select(StationPage tab) {
     if (tab == widget.page) return;
     if (tab == StationPage.settings) _settingsReturn = widget.page;
-    // Ends HTT synchronously before navigation; the processing Future belongs
-    // to the Station session and may complete while any tab is visible.
-    unawaited(
-      ref.read(stationSessionProvider(widget.stationId)).tx.stopRecording(),
-    );
     context.replace('/stations/${widget.stationId}/${tab.name}');
   }
 
-  Future<void> _back() async {
-    if (_leaving) return;
+  void _back() {
     if (widget.page == StationPage.history &&
         (_historyKey.currentState?.backToDays() ?? false)) {
       return;
@@ -74,40 +66,10 @@ class _StationWorkspaceState extends ConsumerState<StationWorkspaceScreen> {
       _select(_settingsReturn);
       return;
     }
-    _leaving = true;
-    try {
-      final tx = ref.read(stationSessionProvider(widget.stationId)).tx;
-      if (tx.state.requiresLeaveConfirmation) {
-        final discard = await showDialog<bool>(
-          context: context,
-          builder:
-              (context) => AlertDialog(
-                scrollable: true,
-                title: Text(AppLocalizations.of(context).txDiscardTitle),
-                content: Text(AppLocalizations.of(context).txDiscardBody),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(AppLocalizations.of(context).close),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(AppLocalizations.of(context).txDiscard),
-                  ),
-                ],
-              ),
-        );
-        if (discard != true) return;
-        await tx.cancelDraft();
-      }
-      if (!mounted) return;
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go('/stations');
-      }
-    } finally {
-      _leaving = false;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/stations');
     }
   }
 

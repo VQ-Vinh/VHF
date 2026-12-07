@@ -78,31 +78,6 @@ String localizedServiceMessage(BuildContext context, String code) {
     'error_segment_failed' => l10n.errorSegmentFailed,
     'tts_language_unavailable' => l10n.ttsLanguageUnavailable,
     'tts_playback_error' => l10n.ttsPlaybackError,
-    'tx_station_offline' => l10n.txStationOffline,
-    'tx_station_offline_during_tx' => l10n.txStationOfflineDuringTx,
-    'tx_ptt_unavailable' => l10n.txPttUnavailable,
-    'tx_station_busy' => l10n.txStationBusy,
-    'tx_channel_busy' => l10n.txChannelBusy,
-    'tx_expired' => l10n.txExpired,
-    'tx_processing_failed' => l10n.txProcessingFailed,
-    'tx_audio_too_long' => l10n.txAudioTooLong,
-    'tx_output_too_long' => l10n.txOutputTooLong,
-    'tx_synthesis_timeout' => l10n.txSynthesisTimeout,
-    'tx_playback_timeout' => l10n.txPlaybackTimeout,
-    'tx_transmission_failed' => l10n.txTransmissionFailed,
     _ => l10n.errorRequestFailed,
   };
 }
-
-String txStatusLabel(AppLocalizations l10n, String status) => switch (status) {
-  'synthesizing' => l10n.txStatusSynthesizing,
-  'queued' => l10n.txStatusQueued,
-  'claimed' => l10n.txStatusClaimed,
-  'transmitting' => l10n.txStatusTransmitting,
-  'completed' => l10n.txStatusCompleted,
-  'failed' => l10n.txStatusFailed,
-  'processing' => l10n.txStatusProcessing,
-  'review_ready' => l10n.txStatusReviewReady,
-  'cancelled' => l10n.txStatusCancelled,
-  _ => l10n.txStatusUnknown,
-};

@@ -43,7 +43,6 @@ class PipelineState(Enum):
     STARTING = auto()
     RUNNING = auto()
     STOPPING = auto()
-    PAUSED = auto()
     ERROR = auto()
 
 
@@ -274,45 +273,6 @@ class PipelineOrchestrator:
             with self._state_lock:
                 self._state = PipelineState.ERROR
             event_bus.emit("state_changed", PipelineState.ERROR, str(e))
-
-    def pause_capture_for_tx(self) -> None:
-        """Stop only real-time capture while allowing queued Cloud work to finish."""
-        with self._state_lock:
-            if self._state == PipelineState.PAUSED:
-                return
-            if self._state != PipelineState.RUNNING:
-                raise RuntimeError(f"Cannot pause capture from {self._state.name}")
-            self._state = PipelineState.STOPPING
-        event_bus.emit("state_changed", PipelineState.STOPPING, "Pausing RX for TX")
-        self._capture_stop_event.set()
-        if self._recorder is not None:
-            self._recorder.stop()
-            self._recorder = None
-        if not self._join_capture_thread():
-            with self._state_lock:
-                self._state = PipelineState.ERROR
-            raise RuntimeError("RX_CAPTURE_PAUSE_TIMEOUT")
-        self._segmenter.reset()
-        with self._state_lock:
-            self._state = PipelineState.PAUSED
-        event_bus.emit("state_changed", PipelineState.PAUSED, "RX paused for TX")
-
-    def resume_capture_after_tx(self) -> None:
-        """Resume input capture without replacing in-flight processing workers."""
-        with self._state_lock:
-            if self._state != PipelineState.PAUSED:
-                raise RuntimeError(f"Cannot resume capture from {self._state.name}")
-            self._state = PipelineState.STARTING
-        try:
-            self._start_capture()
-            with self._state_lock:
-                self._state = PipelineState.RUNNING
-            event_bus.emit("state_changed", PipelineState.RUNNING, "")
-        except Exception:
-            self._cleanup_failed_start()
-            with self._state_lock:
-                self._state = PipelineState.ERROR
-            raise
 
     # ── Restart ─────────────────────────────────────────────────────
     def restart(self) -> None:

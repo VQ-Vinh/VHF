@@ -18,11 +18,7 @@ class StationSettingsController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  Future<bool> save({
-    String? captureMode,
-    String? audioDeviceId,
-    String? txAudioDeviceId,
-  }) async {
+  Future<bool> save({String? captureMode, String? audioDeviceId}) async {
     if (_disposed || saving || applying || refreshing) return false;
     saving = true;
     error = null;
@@ -33,7 +29,6 @@ class StationSettingsController extends ChangeNotifier {
         stationId,
         captureMode: captureMode,
         audioDeviceId: audioDeviceId,
-        txAudioDeviceId: txAudioDeviceId,
       );
       if (_disposed) return false;
       saving = false;
@@ -46,9 +41,7 @@ class StationSettingsController extends ChangeNotifier {
             (captureMode == null ||
                 current.desired.captureMode == captureMode) &&
             (audioDeviceId == null ||
-                current.desired.audioDeviceId == audioDeviceId) &&
-            (txAudioDeviceId == null ||
-                current.desired.txAudioDeviceId == txAudioDeviceId)) {
+                current.desired.audioDeviceId == audioDeviceId)) {
           error = null;
           return true;
         }

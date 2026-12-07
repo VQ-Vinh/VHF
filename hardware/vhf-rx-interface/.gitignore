@@ -1,0 +1,14 @@
+# KiCad / MCP working files
+.mcp-backups/
+*-backups/
+*.kicad_prl
+fp-info-cache
+*_drc_violations.json
+*.lck
+sim/build/
+sim/aedt_run.log
+__pycache__/
+# Third-party 3D models (licence does not allow redistribution)
+3d/vendor/
+# Contain the third-party Pi 4 model
+output/vhf-rx-interface-pi4-assembly.*

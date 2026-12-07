@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "vhf-rx-interface")(type "KiCad")(uri "${KIPRJMOD}/vhf-rx-interface.pretty")(options "")(descr ""))
+)

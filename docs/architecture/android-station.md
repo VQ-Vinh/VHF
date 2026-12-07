@@ -1,9 +1,9 @@
 # Kiến trúc Android và Station
 
-> **Phạm vi hiện tại:** Hệ thống hỗ trợ RX hoàn chỉnh và TX Phase 2.1 từ
-> Android đến Cloud và audio output của Station. Raspberry Pi Station đã tích
-> hợp GPIO17 PTT với watchdog; Laptop Station dùng manual PTT. Hệ thống chưa
-> sensing channel busy và đường RF vẫn cần kiểm thử theo phần cứng VHF thực tế.
+> **Phạm vi hiện tại:** Hệ thống chỉ thu (RX): Station thu audio VHF, Cloud
+> nhận dạng/dịch, Android hiển thị Live và History. TX đã được gỡ khỏi sản phẩm
+> vì luật hàng hải không cho can thiệp vào mạch phát của máy VHF; Station không
+> có audio output ra radio và không nối mạch PTT.
 
 ## Tổng quan
 
@@ -15,15 +15,11 @@ flowchart LR
     ST[Station Windows/Linux/Pi] -->|Ed25519 signed request| API
     API --> DB[(Firestore)]
     API --> STORE[(Cloud Storage)]
-    API --> AI[Gemini / Cloud TTS]
+    API --> AI[Gemini]
     ADMIN[Web Admin] -->|IAP + allowlist| ADMINSVC[Admin service]
     ADMINSVC --> DB
 
     VHF[VHF RX audio] --> ST
-    ST --> OUT[TX audio output]
-    ST --> PTT[GPIO17 PTT on Pi / manual on Laptop]
-    OUT --> VHFTX[VHF TX]
-    PTT --> VHFTX
 ```
 
 - Android là client đăng nhập của người dùng, dùng Firebase Authentication.
@@ -43,53 +39,17 @@ route Station list, pairing/activation, Live, History, Station settings và
 Account Center. Route `/stations/:id/live` vẫn là màn vận hành chính.
 
 Riverpod quản lý auth, Station projection, health, account, entitlement và Live
-results. `LiveController` quản lý desired state RX. `TxController` là nguồn duy
-nhất quản lý TX state machine; widget không tự thực hiện timer, network hoặc
-business transition.
+results. `LiveController` quản lý desired state RX; widget không tự thực hiện timer,
+network hoặc business transition.
 
 Android coi Station offline nếu heartbeat quá hạn. Desired state được hiển thị
 ở trạng thái chờ cho đến khi `observed_generation` bắt kịp generation mới nhất.
-HTT bị khóa nếu Station offline, chưa START hoặc command START/STOP còn pending.
 
-### Màn vận hành RX/TX
+### Màn Live
 
-TX không nằm ở một tab vận hành riêng. Dock TX nằm dưới Live Translations gồm:
-
-- trạng thái RX/API;
-- nút Hold-to-talk ở trung tâm;
-- TX language ở phía phải.
-
-Khi giữ HTT, badge RX chuyển thành TX và App thu WAV từ microphone. Khi nhả,
-App dừng thu và tạo draft. Review hiển thị transcript gốc chỉ đọc và bản dịch
-có thể chỉnh sửa; nội dung cuối không được rỗng và tối đa 2.000 ký tự.
-
-TX language chỉ đổi được khi idle. Nó được snapshot từ lúc bắt đầu recording và
-khóa đến terminal state để một request không đổi target giữa chừng.
-
-### TX state machine
-
-```mermaid
-stateDiagram-v2
-    [*] --> idle
-    idle --> recording: Hold HTT
-    recording --> processing: Release HTT
-    processing --> reviewReady: Transcribe/translate thành công
-    reviewReady --> synthesizing: Phát với nội dung đã xác nhận
-    reviewReady --> idle: Hủy draft
-    synthesizing --> queued: TTS/archive thành công
-    queued --> claimed: Station claim
-    claimed --> transmitting: Station bắt đầu playback
-    transmitting --> completed: Playback hoàn tất
-    processing --> failed
-    synthesizing --> failed
-    claimed --> failed
-    transmitting --> failed
-    failed --> queued: Retry thủ công
-```
-
-Failure bao gồm Station offline/chưa START, audio quá ngắn hoặc không hợp lệ,
-microphone permission, processing/TTS/archive, output device và playback. Job
-lỗi không tự replay vì có thể gây truyền trùng; người dùng phải retry thủ công.
+Live chỉ phục vụ RX. Header của Live hiển thị trạng thái Station, trạng thái
+API READY/OFFLINE và đồng hồ UTC; nội dung bên dưới là một cột Live
+Translations. Không có dock thu âm, nút giữ để nói hay màn review.
 
 ### Xác thực, tài khoản và pairing
 
@@ -109,15 +69,13 @@ trực tiếp giữa owner chỉ thực hiện trong Web Admin có audit.
 
 ### Điều khiển và heartbeat
 
-Start/Stop bật hoặc tắt Station runtime. Khi running, RX capture được phép chạy
-và TX được phép tạo/confirm/claim. Station poll desired state, gửi heartbeat và
+Start/Stop bật hoặc tắt Station runtime. Khi running, RX capture được phép chạy.
+Station poll desired state, gửi heartbeat và
 dùng generation counter để áp dụng latest-wins cho Start/Stop, target language
 và cấu hình audio.
 
-Heartbeat tách trạng thái hai chiều:
-
-- RX: `capture_state`, session, sequence, input device và processing error.
-- TX: `tx_state`, `tx_job_id`, active output device và TX error.
+Heartbeat báo trạng thái RX: `capture_state`, session, sequence, input device
+và processing error.
 
 ### Xử lý segment
 
@@ -146,107 +104,34 @@ nút loa dùng cùng quy tắc:
 Playback dừng khi App background, logout, đổi Station hoặc người dùng tắt auto
 audio. Polling/rebuild không tự phát lại log cũ.
 
-## TX pipeline
-
-### 1. Tạo draft
-
-App thu WAV mono từ microphone theo giới hạn entitlement và tạo `request_id`
-ngay khi bắt đầu giữ HTT. Multipart retry luôn dựng lại body từ file với cùng
-`request_id`. API atomically reserve trạng thái `processing` trước Gemini; cùng
-ID/cùng payload trả cùng draft, cùng ID/khác payload trả `IDEMPOTENCY_CONFLICT`.
-API chỉ chấp nhận nếu Station thuộc owner, active, running, online và PTT ready.
-
-API validate WAV, chạy Gemini để tạo transcript/bản dịch và archive source WAV.
-Giai đoạn này chưa gọi TTS. Draft ở `review_ready` chứa:
-
-- transcript chỉ đọc;
-- `translation_original` do AI tạo;
-- `translation` hiện tại;
-- detected/target language, duration, attempt và logical filename.
-
-### 2. Confirm và tạo output
-
-App gửi nội dung translation cuối sau review. API atomically reserve active TX
-slot và chuyển draft sang `synthesizing` với lease 180 giây. Backend lưu cả bản AI gốc và nội dung
-cuối, đồng thời đánh dấu `translation_edited` khi hai giá trị khác nhau.
-
-Cloud TTS tổng hợp nội dung cuối thành LINEAR16. Backend chuẩn hóa format, chèn
-khoảng lặng khoảng 300 ms và nối clip “Over” tiếng Anh. Output WAV và metadata
-được archive trước khi job chuyển sang `queued`. Final WAV gồm cả khoảng lặng và
-“Over” không được vượt 120 giây. Lease hết hạn chuyển job sang `failed` với
-`TX_SYNTHESIS_TIMEOUT`; kết quả đến muộn không thể hồi sinh job.
-
-Confirm lặp cùng nội dung trả job hiện tại và không tạo WAV/job thứ hai. Confirm
-lặp với nội dung khác sau khi draft đã rời review bị từ chối. Nếu TTS hoặc
-archive lỗi, job chuyển `failed`, giải phóng active slot và không dùng audio cũ.
-
-### 3. Queue và Station playback
-
-Mỗi Station chỉ có một TX job active. Claim là atomic để nhiều worker không thể
-cùng nhận một job. Station chỉ claim khi desired state vẫn running; queued job
-sẽ chờ nếu người dùng STOP trước lúc claim.
-
-TX worker thực hiện:
-
-1. claim job và lưu định danh cục bộ;
-2. tải source/output WAV;
-3. pause capture RX mà không chờ request Gemini RX đang xử lý;
-4. kích PTT, chờ key-up 400 ms và báo `transmitting`;
-5. phát output WAV qua stable output device ID;
-6. giữ tail 300 ms, nhả PTT, lưu receipt và báo terminal state;
-7. chỉ resume capture RX nếu desired state mới nhất vẫn running.
-
-Watchdog tuyệt đối 122 giây độc lập audio driver sẽ hạ GPIO và yêu cầu dừng
-player khi playback bị treo. PTT cũng được nhả khi shutdown, SIGTERM hoặc exception.
-
-Nếu người dùng STOP trong lúc transmitting, Station phát hết job đã bắt đầu
-nhưng không resume RX. Nếu download, device hoặc playback lỗi, Station báo
-failed và tuyệt đối không tự phát lại.
-
-## Lưu trữ RX/TX
+## Lưu trữ RX
 
 Dữ liệu mới trên Station dùng cấu trúc:
 
 ```text
 VHF_Storage/
-├── RX/
-│   ├── audio/YYYY/MM/DD/
-│   └── results/YYYY/MM/DD/
-└── TX/
-    ├── source/YYYY/MM/DD/
-    ├── output/YYYY/MM/DD/
+└── RX/
+    ├── audio/YYYY/MM/DD/
     └── results/YYYY/MM/DD/
 ```
 
-RX và TX dùng logical stem `YYYYMMDD_HHMMSS_####`; TX sequence độc lập với RX.
-Source, output và result của một TX có cùng stem. Retry giữ logical filename và
-tăng `attempt`. Dữ liệu legacy ở layout cũ hoặc tên UUID vẫn đọc được và không
+RX dùng logical stem `YYYYMMDD_HHMMSS_####`. Dữ liệu legacy ở layout cũ hoặc tên UUID vẫn đọc được và không
 bắt buộc migration.
 
-Trên GCS, backend gom RX và TX của cùng một trạm vào chung một `station_folder`
+Trên GCS, backend lưu RX của mỗi trạm trong một `station_folder`
 (tên trạm slugify + 8 ký tự đầu station id, ví dụ `VINH_0f90cd8e`):
 
 ```text
 VHF-Storage/{station_folder}/
-├── RX/
-│   ├── audio/YYYY/MM/DD/
-│   └── result/YYYY/MM/DD/
-└── TX/
-    ├── source/YYYY/MM/DD/
-    ├── output/YYYY/MM/DD/
+└── RX/
+    ├── audio/YYYY/MM/DD/
     └── result/YYYY/MM/DD/
 ```
 
 Cloud archive không đưa object path ra public API. Audio History được stream
 qua endpoint có xác thực và ownership check. Retention hiện hành áp dụng cho
-dữ liệu mới; cleanup không xóa job đang active.
+dữ liệu mới.
 
-Trước khi thống nhất scheme này, TX archive từng ghi vào
-`VHF-Storage/{firebase_uid}/{station_id}/TX/...` (tách biệt hoàn toàn khỏi
-`station_folder` của RX). Dữ liệu TX cũ theo layout này vẫn đọc được và không
-bắt buộc migration, tương tự chính sách áp dụng cho RX legacy data ở trên.
-Tương tự, TX output/result từng bị ghi vào `TX/output/1/01/01/` do khoá
-timestamp sai; dữ liệu cũ đó cũng được giữ nguyên tại chỗ.
 
 ### Múi giờ
 
@@ -257,9 +142,8 @@ lưu tên IANA trên user document và đẩy xuống từng trạm qua
 Quốc gia thì dùng `PRANA_API_DEFAULT_TIMEZONE` (mặc định `UTC`) — đúng bằng hành
 vi trước đây.
 
-**Tên file là nguồn sự thật cho ngày.** RX: Station sinh tên file rồi backend
-parse ra đường dẫn GCS. TX: backend sinh tên file rồi Station parse ra thư mục
-local. Cả hai chiều đều một chiều, nên thư mục trên Pi và prefix trên GCS luôn
+**Tên file là nguồn sự thật cho ngày.** Station sinh tên file rồi backend parse
+ra đường dẫn GCS. Chiều này là một chiều, nên thư mục trên Pi và prefix trên GCS luôn
 khớp nhau kể cả khi Station và backend chạy phiên bản khác nhau — không cần
 deploy đồng bộ.
 
@@ -269,41 +153,21 @@ History nhận thêm query `timezone` (tên IANA) bên cạnh `timezone_offset_m
 cũ; ưu tiên tên IANA vì offset cố định gom sai ngày quanh mốc đổi giờ DST.
 Heartbeat báo `active_timezone` để phát hiện trạm chưa áp dụng.
 
-## History hợp nhất
+## History
 
-Route `/stations/:id/history` và nút History hiện tại được giữ nguyên. Màn hình
-có hai tab:
-
-- **RX** mặc định: ngày, search, transcript/translation và playback hiện tại.
-- **TX**: chỉ job đã confirm (`synthesizing` trở đi), hiển thị status,
-  source/target language, transcript, nội dung cuối, edited flag và attempt.
-
-TX output playback chỉ bật khi output đã tồn tại. Cả hai tab dùng cùng timezone
-và `history_past_days`. Tab được giữ khi đi vào chi tiết ngày rồi quay
-lại; đóng History và mở lại luôn bắt đầu ở RX.
+Route `/stations/:id/history` và nút History được giữ nguyên. Màn hình chỉ hiển
+thị RX: ngày, search và transcript/translation, theo timezone và
+`history_past_days` của gói.
 
 ## Public API và ranh giới tin cậy
 
-User TX API:
-
-```text
-POST   /v1/stations/{station_id}/tx/drafts
-GET    /v1/stations/{station_id}/tx/drafts/{draft_id}
-POST   /v1/stations/{station_id}/tx/drafts/{draft_id}/confirm
-DELETE /v1/stations/{station_id}/tx/drafts/{draft_id}
-POST   /v1/stations/{station_id}/tx/drafts/{draft_id}/retry
-GET    /v1/stations/{station_id}/tx/history/days
-GET    /v1/stations/{station_id}/tx/history/days/{date}/jobs
-GET    /v1/stations/{station_id}/tx/history/{job_id}/audio
-```
-
-Station TX API dùng Ed25519 cho claim, download source/output và update status.
-User endpoint dùng Firebase Authentication, active-account check và ownership.
+Không còn route `/tx/*`; client cũ gọi chúng nhận 404.
+Station endpoint dùng Ed25519. User endpoint dùng Firebase Authentication, active-account check và ownership.
 Không endpoint History/list nào trả Cloud object path.
 
 Firestore Rules chỉ cho owner đọc projection và chặn client write. API/Admin SDK
-dùng IAM. Private collections giữ station registry, nonce/idempotency, TX job,
-active TX state và counter filename.
+dùng IAM. Private collections giữ station registry, nonce/idempotency và
+counter filename.
 
 ## Web Admin và vận hành
 
@@ -313,27 +177,7 @@ IAP, allowlist, CSRF và transaction/batch cùng audit.
 
 Khách hàng chạy Station Windows bằng `enable_station_api.bat`; mặc định dùng
 Cloud API và không yêu cầu `gcloud`/ADC. `-LocalApi` chỉ dành cho developer.
-Linux/Pi dùng ALSA/`arecord` cho RX và GPIO17 active-high cho PTT. Nếu GPIO init
-lỗi, RX/heartbeat vẫn chạy nhưng `ptt_ready=false` ngăn claim TX. Laptop dùng
-manual PTT và không điều khiển GPIO.
-
-## Ranh giới Phase 2.1 và Phase tiếp theo
-
-Đã có trong Phase 2.1:
-
-- microphone HTT trên Android;
-- transcript/translation review và chỉnh nội dung;
-- Cloud TTS + silence + “Over”;
-- atomic queue, manual retry và half-duplex software interlock;
-- output playback trên Laptop và Raspberry Pi Station;
-- GPIO17 PTT, key-up/tail và software watchdog trên Raspberry Pi;
-- lưu trữ và History RX/TX.
-
-Chưa có:
-
-- channel-busy sensing;
-- RF transmission và kiểm thử hai bộ VHF;
-- watchdog phần cứng độc lập với process/nguồn điện.
+Linux/Pi dùng ALSA/`arecord` cho RX và không điều khiển GPIO nào.
 
 Kịch bản kiểm thử tương ứng nằm tại
 [android-web-admin-scenarios.md](../testing/android-web-admin-scenarios.md).

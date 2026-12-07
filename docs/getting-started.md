@@ -11,7 +11,8 @@ hoặc build PRANA ELEX. Hướng dẫn thao tác trên App nằm trong
 
 - Điện thoại Android và APK PRANA ELEX.
 - Laptop Windows 10/11 hoặc Raspberry Pi 4B làm Station.
-- USB SoundCard có audio input cho RX và audio output cho TX.
+- USB SoundCard có audio input cho RX (sản phẩm chỉ thu; TX đã được gỡ vì luật
+  hàng hải không cho can thiệp mạch phát của máy VHF).
 - Kết nối Internet cho App và Station.
 - Tài khoản PRANA ELEX đã xác minh email và còn hiệu lực.
 
@@ -71,7 +72,7 @@ Chạy Station cùng Android Emulator:
 ```
 
 Kết nối USB SoundCard, sau đó mở **Cài đặt Station** trên App, quét lại thiết bị
-và chọn đúng `RX INPUT` cùng `TX OUTPUT`. START chỉ thành công khi input đã chọn
+và chọn đúng `RX INPUT`. START chỉ thành công khi input đã chọn
 tồn tại.
 
 ## Raspberry Pi Station
@@ -334,16 +335,12 @@ Station lưu dữ liệu theo cấu trúc:
 
 ```text
 VHF_Storage/
-├── RX/
-│   ├── audio/YYYY/MM/DD/
-│   └── results/YYYY/MM/DD/
-└── TX/
-    ├── source/YYYY/MM/DD/
-    ├── output/YYYY/MM/DD/
+└── RX/
+    ├── audio/YYYY/MM/DD/
     └── results/YYYY/MM/DD/
 ```
 
-RX/TX dùng tên `YYYYMMDD_HHMMSS_####`. Dữ liệu legacy trong
+RX dùng tên `YYYYMMDD_HHMMSS_####`. Dữ liệu legacy trong
 `VHF_Storage/audio` và `VHF_Storage/results` vẫn được đọc, không bắt buộc
 migration.
 

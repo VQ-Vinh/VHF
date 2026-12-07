@@ -5,61 +5,12 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from prana_linux.credential_store import LinuxCredentialStore
-from prana_linux.gpio.ptt import GpioPttController
-from prana_linux.station import _ptt_controller
 
 
 class LinuxPlatformTests(unittest.TestCase):
-    def test_gpio17_ptt_is_low_initially_and_wraps_transmission(self) -> None:
-        calls = []
-
-        class Device:
-            def __init__(self, pin, *, active_high, initial_value):
-                calls.append(("init", pin, active_high, initial_value))
-
-            def on(self):
-                calls.append("high")
-
-            def off(self):
-                calls.append("low")
-
-            def close(self):
-                calls.append("close")
-
-        controller = GpioPttController(device_factory=Device)
-        controller.engage()
-        controller.release()
-        controller.close()
-
-        self.assertEqual(
-            calls,
-            [
-                ("init", 17, True, False),
-                "high",
-                "low",
-                "low",
-                "close",
-            ],
-        )
-
-    def test_gpio_init_failure_keeps_station_available_but_blocks_tx(self) -> None:
-        config = SimpleNamespace(
-            ptt=SimpleNamespace(enabled=True, gpio_pin=17, active_high=True)
-        )
-        with patch(
-            "prana_linux.station.GpioPttController",
-            side_effect=RuntimeError("gpio unavailable"),
-        ):
-            controller = _ptt_controller(config)
-
-        self.assertEqual(controller.mode, "unavailable")
-        self.assertFalse(controller.ready)
-        self.assertEqual(controller.error, "PTT_UNAVAILABLE")
-
     def test_secret_fallback_is_owner_only(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             with (
@@ -93,16 +44,23 @@ class LinuxPlatformTests(unittest.TestCase):
         self.assertIn("installers/linux", script)
         self.assertNotIn("release/linux-arm64", script)
 
-    def test_linux_build_installs_lgpio_build_tooling(self) -> None:
-        script = Path("apps/linux/packaging/build.sh").read_text(encoding="utf-8")
-        manifest = Path("apps/linux/pyproject.toml").read_text(encoding="utf-8")
-        control = Path("apps/linux/packaging/debian/control.in").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn("swig", script)
-        self.assertIn("liblgpio-dev", script)
-        self.assertIn("lgpio>=0.2.2.0; platform_machine == 'aarch64'", manifest)
-        self.assertIn("liblgpio1", control)
+    def test_receive_only_station_ships_no_ptt_gpio_stack(self) -> None:
+        # Maritime law forbids keying the radio, so TX and its GPIO17 PTT are
+        # gone. Nothing in the package may pull the GPIO stack back in.
+        packaging = Path("apps/linux/packaging")
+        sources = {
+            "build.sh": (packaging / "build.sh").read_text(encoding="utf-8"),
+            "ci-build.sh": (packaging / "ci-build.sh").read_text(encoding="utf-8"),
+            "control.in": (packaging / "debian/control.in").read_text(encoding="utf-8"),
+            "PRANA_ELEX.spec": (packaging / "PRANA_ELEX.spec").read_text(encoding="utf-8"),
+            "pyproject.toml": Path("apps/linux/pyproject.toml").read_text(encoding="utf-8"),
+            "default.toml": Path("apps/linux/config/default.toml").read_text(encoding="utf-8"),
+        }
+        for name, text in sources.items():
+            for forbidden in ("lgpio", "gpiozero", "swig", "[ptt]"):
+                self.assertNotIn(forbidden, text, name)
+        service = (packaging / "debian/prana-station.service").read_text(encoding="utf-8")
+        self.assertIn("SupplementaryGroups=audio\n", service)
 
     def test_debian_maintainer_scripts_keep_unix_line_endings(self) -> None:
         # build.sh copies these straight from the working tree into the .deb.
@@ -119,7 +77,7 @@ class LinuxPlatformTests(unittest.TestCase):
         # Trixie's 64-bit time_t transition renamed libasound2 to libasound2t64
         # and left no installable libasound2, so the Bookworm-era name alone
         # makes apt refuse the package outright. Only that one library moved --
-        # libportaudio2, libsndfile1 and liblgpio1 kept their names.
+        # libportaudio2 and libsndfile1 kept their names.
         control = Path("apps/linux/packaging/debian/control.in").read_text(
             encoding="utf-8"
         )
@@ -127,7 +85,7 @@ class LinuxPlatformTests(unittest.TestCase):
             line for line in control.splitlines() if line.startswith("Depends:")
         )
         self.assertIn("libasound2t64 | libasound2", depends)
-        for unchanged in ("libportaudio2", "libsndfile1", "liblgpio1"):
+        for unchanged in ("libportaudio2", "libsndfile1"):
             self.assertIn(unchanged, depends)
 
         script = Path("apps/linux/packaging/build.sh").read_text(encoding="utf-8")

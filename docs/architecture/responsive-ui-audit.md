@@ -1,5 +1,9 @@
 # Responsive UI audit and verification
 
+> **TX đã gỡ (2026-12):** hold-to-talk, TTS draft, PTT/GPIO17 và TX History đã bị
+> xoá khỏi sản phẩm vì luật hàng hải không cho can thiệp vào mạch phát của máy
+> VHF. Các mục TX bên dưới là bản ghi lịch sử; file TX nhắc tới không còn tồn tại.
+
 > **Đã gỡ (2026-12):** tab Control/Dashboard, telemetry mô phỏng (Speed, Depth,
 > Heading, GPS, bản đồ, vô lăng) và các thẻ "Speed Device / Device 3 / Device 4"
 > đã bị xoá khỏi Android và Windows Console để app chỉ còn VHF. Phần dưới là

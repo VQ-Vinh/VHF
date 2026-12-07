@@ -19,7 +19,7 @@ concurrency:
 jobs:
   release:
     name: Raspberry Pi .deb (arm64)
-    # A native arm64 runner, not QEMU: the build compiles pyaudio and lgpio and
+    # A native arm64 runner, not QEMU: the build compiles pyaudio and
     # runs PyInstaller, which emulation turns from tens of minutes into hours.
     runs-on: ubuntu-24.04-arm
     # A green run takes under three minutes: torch and torchaudio arrive as

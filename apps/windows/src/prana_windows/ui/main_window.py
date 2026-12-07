@@ -1,5 +1,4 @@
 import threading
-from datetime import datetime, timezone
 
 from PySide6.QtCore import QEvent, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
@@ -7,7 +6,7 @@ from PySide6.QtWidgets import QMainWindow, QMessageBox, QStackedWidget
 
 from prana_windows.ui.i18n import language, tr
 from prana_windows.ui.account import AccountController, AccountState
-from prana_windows.ui.console import FleetController, StationController, TxController
+from prana_windows.ui.console import FleetController, StationController
 from prana_windows.ui.pages.account import (
     AuthPage,
     LoadingPage,
@@ -20,7 +19,6 @@ from prana_windows.ui.pages.plans import PlansPage
 from prana_windows.ui.pages.station_workspace import StationWorkspacePage
 from prana_core.backend.client import BackendApiError
 from prana_core.console.station_client import OperatorStationClient
-from prana_core.console.tx_phase import StationReadiness, TxPhase
 from prana_core.common.logger import get_logger
 
 logger = get_logger(__name__)
@@ -50,8 +48,6 @@ class MainWindow(QMainWindow):
         self._client = station_client
         self._fleet: FleetController | None = None
         self._station: StationController | None = None
-        self._tx: TxController | None = None
-        self._tx_confirmed_once = False
         self._signing_out = False
         self._account_center_open = False
         self._plans_open = False
@@ -190,12 +186,6 @@ class MainWindow(QMainWindow):
         self._workspace_page.control_bar.retry_requested.connect(
             lambda: self._station and self._station.retry()
         )
-        panel = self._workspace_page.tx_panel
-        panel.record_pressed.connect(lambda: self._tx and self._tx.start_recording())
-        panel.record_released.connect(lambda: self._tx and self._tx.stop_recording())
-        panel.confirm_requested.connect(self._confirm_transmit)
-        panel.cancel_requested.connect(lambda: self._tx and self._tx.cancel())
-        panel.retry_requested.connect(lambda: self._tx and self._tx.retry())
 
     def _retranslate(self, *_args) -> None:
         if self._account_center_open and self._account and self._account.profile:
@@ -379,28 +369,14 @@ class MainWindow(QMainWindow):
         self._station.notice.connect(
             lambda key: self._workspace_page.set_message(tr(key))
         )
-        self._station.station_changed.connect(self._sync_tx_readiness)
-        self._station.lease_changed.connect(lambda _lease: self._sync_tx_readiness())
-
-        from prana_windows.audio.tx_recorder import TxRecorder
-
-        self._tx = TxController(self._client, station_id, TxRecorder(), self)
-        self._tx.state_changed.connect(self._on_tx_state)
-        self._tx.error.connect(lambda key: self._workspace_page.set_message(tr(key)))
-        self._tx_confirmed_once = False
 
         self._station.attach()
         self._workspace_page.set_lease(None, self._operator_uid)
-        self._on_tx_state(self._tx.state)
         if self._fleet is not None:
             self._fleet.pause()
         self._stack.setCurrentWidget(self._workspace_page)
 
     def detach_station(self, return_to_fleet: bool = True) -> None:
-        if self._tx is not None:
-            self._tx.shutdown()
-            self._tx.deleteLater()
-            self._tx = None
         if self._station is not None:
             self._station.detach()
             self._station.deleteLater()
@@ -428,61 +404,6 @@ class MainWindow(QMainWindow):
         )
         if answer == QMessageBox.Yes:
             self._station.acquire_control(force=True)
-
-
-    # -- TX ---------------------------------------------------------------
-
-    def _sync_tx_readiness(self, *_args) -> None:
-        if self._tx is None or self._station is None:
-            return
-        station = self._station.station
-        if station is None:
-            return
-        self._tx.set_epoch(self._station.lease.epoch if self._station.lease else 0)
-        self._tx.set_readiness(
-            StationReadiness(
-                online=station.is_online_at(datetime.now(timezone.utc)),
-                running=station.desired.running,
-                ptt_ready=station.ptt_ready,
-                command_pending=station.command_pending,
-                holds_control=self._station.holds_control,
-            )
-        )
-        self._on_tx_state(self._tx.state)
-
-    def _on_tx_state(self, state) -> None:
-        if self._tx is None:
-            return
-        self._workspace_page.tx_panel.set_state(
-            state, self._tx.can_record, self._tx.can_retry
-        )
-
-    def _confirm_transmit(self, translation: str) -> None:
-        """Keying somebody else's transmitter asks once per attachment.
-
-        Not once per transmission: an operator working a channel would click
-        through a per-message dialog without reading it, which is worse than no
-        dialog at all. Once, naming the Station and its owner, is the point
-        where the consequence is actually considered.
-        """
-        if self._tx is None:
-            return
-        if not self._tx_confirmed_once:
-            answer = QMessageBox.question(
-                self,
-                tr("tx.confirm_title"),
-                tr(
-                    "tx.confirm_body",
-                    name=self._workspace_page.station_name(),
-                    owner=self._workspace_page.owner_email(),
-                ),
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
-            )
-            if answer != QMessageBox.Yes:
-                return
-            self._tx_confirmed_once = True
-        self._tx.confirm(translation)
 
     def _teardown_console(self) -> None:
         self.detach_station(return_to_fleet=False)

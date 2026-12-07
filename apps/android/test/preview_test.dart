@@ -6,8 +6,6 @@ import 'package:prana_mobile/app/di/auth_providers.dart';
 import 'package:prana_mobile/app/di/radio_providers.dart';
 import 'package:prana_mobile/app/di/station_providers.dart';
 import 'package:prana_mobile/app/navigation/router.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_phase.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_draft.dart';
 import 'package:prana_mobile/features/station/settings/station_settings_controller.dart';
 import 'package:prana_mobile/features/station/history/history_screen.dart';
 import 'package:prana_mobile/preview/demo_store.dart';
@@ -55,18 +53,6 @@ void main() {
       );
       tester.state<HistoryScreenState>(find.byType(HistoryScreen)).backToDays();
       await frames(tester);
-      await tester.tap(find.text('TX'));
-      await frames(tester);
-      await tester.tap(find.byIcon(Icons.calendar_today_outlined).first);
-      await frames(tester);
-      await tester.tap(find.byIcon(Icons.volume_up_outlined).first);
-      await frames(tester, 1);
-      expect(find.byIcon(Icons.stop_circle_outlined), findsOneWidget);
-      router.replace('/stations/demo-online/control');
-      await frames(tester, 2);
-      router.replace('/stations/demo-online/history');
-      await frames(tester, 2);
-      expect(find.byIcon(Icons.stop_circle_outlined), findsNothing);
       expect(store.commandCount, 0);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
@@ -126,13 +112,7 @@ void main() {
       'demo-online',
       () => store.stationModels.first,
     );
-    expect(
-      await settings.save(
-        audioDeviceId: 'demo-usb-alt',
-        txAudioDeviceId: 'demo-usb-alt',
-      ),
-      isTrue,
-    );
+    expect(await settings.save(audioDeviceId: 'demo-usb-alt'), isTrue);
     expect(store.stationModels.first.activeAudioDeviceId, 'demo-usb-alt');
     expect(await settings.refresh(store.stationModels.first), isNotNull);
     final api = DemoApi(store);
@@ -152,7 +132,7 @@ void main() {
     'playback stop completes pending play; storage isolates visual preferences',
     () async {
       final player = DemoPlayback();
-      final playing = player.play('demo', 'job');
+      final playing = player.play('demo', 'session', 'request');
       expect(player.playing, isTrue);
       await player.stop();
       await playing;
@@ -178,7 +158,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    var now = DateTime.now();
+    final now = DateTime.now();
     final store = DemoStore(clock: () => now, ticking: false);
     await tester.pumpWidget(PreviewSession(onReset: () {}, store: store));
     await frames(tester);
@@ -218,35 +198,6 @@ void main() {
     await frames(tester);
     router.replace('/stations/demo-online/live');
     await frames(tester);
-    session.tx.startRecording();
-    await frames(tester, 2);
-    expect(session.tx.state.phase, TxPhase.recording);
-    // Leaving Live ends the recording into review.
-    await tester.tap(find.byKey(const ValueKey('live-history-button')));
-    await frames(tester, 12);
-    expect(session.tx.state.phase, TxPhase.reviewReady);
-    expect(find.byType(BottomSheet), findsNothing);
-    final draft = session.tx.state.draft!;
-    expect(store.drafts[draft.id]!.status, 'review_ready');
-    router.replace('/stations/demo-online/live');
-    await frames(tester);
-    await tester.enterText(find.byType(TextField).last, 'Edited preview');
-    router.pop();
-    await frames(tester);
-    router.replace('/stations/demo-online/settings');
-    await frames(tester);
-    expect(session.tx.state.draft!.id, draft.id);
-    final confirmed = session.tx.confirmTransmission('Edited preview');
-    await frames(tester, 2);
-    now = now.add(const Duration(seconds: 3));
-    store.tick();
-    await frames(tester, 12);
-    expect(session.tx.state.phase, TxPhase.transmitting);
-    now = now.add(const Duration(seconds: 4));
-    store.tick();
-    await frames(tester, 12);
-    await confirmed;
-    expect(store.drafts[draft.id]!.status, 'completed');
     expect(store.commandCount, 1);
     router.go('/account');
     await frames(tester);
@@ -286,28 +237,5 @@ void main() {
     expect(next.read(appLocaleProvider).locale!.languageCode, 'vi');
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-  });
-
-  testWidgets('late TX process after reset cannot write into new session', (
-    tester,
-  ) async {
-    final old = DemoStore(ticking: false);
-    final repo = DemoTxRepository(old);
-    final process = repo.processRecording(
-      const TxRecordingInput(
-        stationId: 'demo-online',
-        duration: Duration(seconds: 2),
-        targetLanguage: 'en',
-        requestId: 'late',
-      ),
-    );
-    final assertion = expectLater(process, throwsStateError);
-    old.dispose();
-    final next = DemoStore(ticking: false);
-    await tester.pump(const Duration(seconds: 1));
-    await assertion;
-    expect(next.activeDrafts, isEmpty);
-    expect(next.drafts.containsKey('late'), isFalse);
-    next.dispose();
   });
 }

@@ -5,7 +5,6 @@ import 'package:prana_mobile/app/app.dart';
 import 'package:prana_mobile/app/di/auth_providers.dart';
 import 'package:prana_mobile/app/di/station_providers.dart';
 import 'package:prana_mobile/app/di/radio_providers.dart';
-import 'package:prana_mobile/app/di/history_providers.dart';
 import 'package:prana_mobile/app/navigation/router.dart';
 import 'demo_store.dart';
 import 'demo_api.dart';
@@ -62,8 +61,6 @@ class _PreviewSessionState extends State<PreviewSession> {
       stationRepositoryProvider.overrideWith(
         (ref) => DemoStationRepository(store),
       ),
-      txRecorderProvider.overrideWithValue(DemoRecorder.new),
-      txRepositoryProvider.overrideWith((ref) => () => DemoTxRepository(store)),
       speechEngineProvider.overrideWith((ref) {
         final engine = DemoPlayback();
         ref.onDispose(engine.dispose);
@@ -74,7 +71,6 @@ class _PreviewSessionState extends State<PreviewSession> {
         ref.onDispose(engine.dispose);
         return engine;
       }),
-      historyAudioEngineProvider.overrideWithValue(DemoPlayback.new),
       signInPageProvider.overrideWithValue(
         (_) => _DemoEnded(onEnter: widget.onReset),
       ),

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:prana_mobile/domain/station/station.dart';
 import 'package:prana_mobile/domain/radio/results.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_draft.dart';
 
 /// Session-only source of truth. No network, plugins or production configuration.
 class DemoStore {
@@ -22,11 +21,9 @@ class DemoStore {
           'generation': 0,
           'capture_mode': 'device',
           'audio_device_id': 'demo-usb',
-          'tx_audio_device_id': 'demo-usb',
         },
         'observed_generation': 0,
         'active_audio_device_id': 'demo-usb',
-        'active_tx_audio_device_id': 'demo-usb',
         'last_seen_at': clockNow.subtract(
           Duration(minutes: id == 'demo-online' ? 0 : 60),
         ),
@@ -62,19 +59,6 @@ class DemoStore {
         for (var i = 0; i < 3; i++) {
           addResult(id, clockNow.subtract(Duration(days: day, minutes: 3 - i)));
         }
-        final job = TxDraft(
-          id: '$id-history-$day',
-          stationId: id,
-          duration: const Duration(seconds: 5),
-          targetLanguage: 'en',
-          transcript: 'Xin phép cập cảng.',
-          translation: 'Requesting permission to enter the harbor.',
-          detectedLanguage: 'vi',
-          status: 'completed',
-          outputAvailable: true,
-          createdAt: clockNow.subtract(Duration(days: day, minutes: 5)),
-        );
-        drafts[job.id] = job;
       }
     }
     if (ticking) {
@@ -86,9 +70,6 @@ class DemoStore {
   DateTime get clockNow => clock();
   final stations = <String, Map<String, dynamic>>{};
   final results = <String, List<TranslationResult>>{};
-  final drafts = <String, TxDraft>{};
-  final activeDrafts = <String, String>{};
-  final confirmedAt = <String, DateTime>{};
   final changes = StreamController<void>.broadcast(sync: true);
   final account = <String, dynamic>{
     'country_code': 'VN',
@@ -96,11 +77,7 @@ class DemoStore {
     'plan_id': 'demo-pro',
     'status': 'active',
     'usage': {'used_audio_seconds': 180, 'audio_seconds_limit': 36000},
-    'entitlements': {
-      'history_past_days': 30,
-      'max_concurrency': 2,
-      'tx_max_recording_seconds': 60,
-    },
+    'entitlements': {'history_past_days': 30, 'max_concurrency': 2},
   };
   final devices = <Map<String, dynamic>>[
     {'id': 'demo-browser', 'name': 'Preview browser', 'platform': 'Web demo'},
@@ -180,19 +157,6 @@ class DemoStore {
         addResult('demo-online', clockNow);
       }
     }
-    for (final entry in confirmedAt.entries.toList()) {
-      final elapsed = clockNow.difference(entry.value).inSeconds;
-      final draft = drafts[entry.key]!;
-      drafts[entry.key] = draft.copyWith(
-        status:
-            elapsed >= 6
-                ? 'completed'
-                : elapsed >= 2
-                ? 'transmitting'
-                : 'queued',
-      );
-      if (elapsed >= 6) confirmedAt.remove(entry.key);
-    }
     notify();
   }
 
@@ -202,7 +166,6 @@ class DemoStore {
     String? targetLanguage,
     String? captureMode,
     String? audioDeviceId,
-    String? txAudioDeviceId,
     bool refreshCapabilities = false,
     bool retry = false,
   }) {
@@ -215,9 +178,6 @@ class DemoStore {
     if (targetLanguage != null) desired['target_language'] = targetLanguage;
     if (captureMode != null) desired['capture_mode'] = captureMode;
     if (audioDeviceId != null) desired['audio_device_id'] = audioDeviceId;
-    if (txAudioDeviceId != null) {
-      desired['tx_audio_device_id'] = txAudioDeviceId;
-    }
     desired['generation'] = (desired['generation'] as int) + 1;
     if (retry) {
       desired['retry_generation'] =
@@ -234,7 +194,6 @@ class DemoStore {
     station['capture_state'] = desired['running'] == true ? 'running' : 'idle';
     station['active_capture_mode'] = desired['capture_mode'];
     station['active_audio_device_id'] = desired['audio_device_id'];
-    station['active_tx_audio_device_id'] = desired['tx_audio_device_id'];
     notify();
   }
 

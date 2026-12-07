@@ -28,11 +28,9 @@ void main() {
     expect(source, contains("historyDayTitle"));
     expect(source, contains('day.locked'));
     expect(source, contains('TranslationResultCard'));
-    expect(source, contains('enum HistoryMode { rx, tx }'));
-    expect(source, contains('HistoryMode mode = HistoryMode.rx'));
-    expect(source, contains('txHistoryDays'));
-    expect(source, contains('txHistoryDayJobs'));
-    expect(source, contains('job.outputAvailable ? onPlay : null'));
+    // RX only: there is no TX history to switch to.
+    expect(source, isNot(contains('HistoryMode')));
+    expect(source, isNot(contains('txHistory')));
     expect(source, isNot(contains("Text('TXT')")));
     expect(source, isNot(contains("Text('CSV')")));
     expect(source, isNot(contains('_export(')));
