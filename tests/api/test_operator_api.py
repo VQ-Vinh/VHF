@@ -11,11 +11,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi.testclient import TestClient
 
 from services.prana_api.auth import Identity, require_identity
-from services.prana_api.main import app, get_repository, get_tx_repository
+from services.prana_api.main import app, get_repository
 from services.prana_api.memory_repository import MemoryRepository
 from services.prana_api.models import Plan, UserAccount
 from services.prana_api.security import canonical_station_request, station_payload_hash
-from services.prana_api.tx_repository import MemoryTxRepository
 from tests.api.test_station_api import wav_bytes
 
 
@@ -341,54 +340,6 @@ class ControlLeaseTests(OperatorTestBase):
         )
         self.assertEqual(response.status_code, 200, response.text)
         self.assertTrue(response.json()["running"])
-
-
-class OperatorTxTests(OperatorTestBase):
-    """TX is the one operator action that physically keys somebody's radio."""
-
-    def setUp(self):
-        super().setUp()
-        self.tx_repo = MemoryTxRepository()
-        app.dependency_overrides[get_tx_repository] = lambda: self.tx_repo
-
-    def _upload(self, epoch: int):
-        return self.client.post(
-            f"/v1/operator/stations/{self.station_id}/tx/drafts",
-            files={"audio": ("tx.wav", wav_bytes(), "audio/wav")},
-            data={"target_language": "en"},
-            headers={
-                "X-Request-ID": str(uuid.uuid4()),
-                "X-Control-Epoch": str(epoch),
-            },
-        )
-
-    def test_tx_requires_a_held_lease(self):
-        self.as_operator()
-        response = self._upload(epoch=1)
-        self.assertEqual(response.status_code, 409, response.text)
-        self.assertEqual(response.json()["detail"]["code"], "CONTROL_LOST")
-
-    def test_lease_is_checked_before_the_station_preconditions(self):
-        """Holding the lease gets you as far as the ordinary TX guards."""
-        self.as_operator()
-        lease = self.acquire().json()
-        response = self._upload(epoch=lease["epoch"])
-        self.assertEqual(response.status_code, 409, response.text)
-        # The Station has never been started, so the owner-side guard fires.
-        self.assertEqual(response.json()["detail"]["code"], "TX_NOT_STARTED")
-
-    def test_transmission_attempts_are_audited_against_the_owner(self):
-        self.as_operator()
-        lease = self.acquire().json()
-        self._upload(epoch=lease["epoch"])
-        events = [
-            event
-            for event in self.repo.operator_audit
-            if event["action"] == "tx.draft_created"
-        ]
-        self.assertEqual(len(events), 1, self.repo.operator_audit)
-        self.assertEqual(events[0]["actor_uid"], self.operator.uid)
-        self.assertEqual(events[0]["owner_uid"], self.owner.uid)
 
 
 if __name__ == "__main__":

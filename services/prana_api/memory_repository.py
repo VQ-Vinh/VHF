@@ -236,13 +236,6 @@ class MemoryRepository:
             retrying=data.get("retrying", False),
             retry_code=data.get("retry_code"),
             retry_attempt=data.get("retry_attempt", 0),
-            tx_state=data.get("tx_state", "idle"),
-            tx_job_id=data.get("tx_job_id", ""),
-            active_tx_audio_device_id=data.get("active_tx_audio_device_id", ""),
-            tx_error=data.get("tx_error"),
-            ptt_mode=data.get("ptt_mode", "manual"),
-            ptt_ready=data.get("ptt_ready", True),
-            ptt_error=data.get("ptt_error"),
             active_timezone=data.get("active_timezone") or "",
             control_lease=lease_from_registry(data),
         )
@@ -473,7 +466,6 @@ class MemoryRepository:
             capabilities = registry.get("capabilities")
             requested_mode = updates.get("capture_mode")
             requested_device = updates.get("audio_device_id")
-            requested_tx_device = updates.get("tx_audio_device_id")
             if requested_mode is not None or requested_device is not None:
                 if not capabilities:
                     raise api_error(409, "CAPABILITIES_UNAVAILABLE", "Station has not reported audio capabilities")
@@ -489,17 +481,6 @@ class MemoryRepository:
                     device_id not in devices or devices[device_id].get("mode") != mode
                 ):
                     raise api_error(422, "AUDIO_DEVICE_UNAVAILABLE", "Audio device is not available for this mode")
-            if requested_tx_device is not None:
-                if not capabilities:
-                    raise api_error(409, "CAPABILITIES_UNAVAILABLE", "Station has not reported audio capabilities")
-                outputs = {
-                    item.get("id")
-                    for item in capabilities.get("audio_devices") or []
-                    if item.get("mode") == "device"
-                    and int(item.get("output_channels", 0)) > 0
-                }
-                if requested_tx_device and requested_tx_device not in outputs:
-                    raise api_error(422, "AUDIO_DEVICE_UNAVAILABLE", "TX output device is unavailable")
             data = desired.model_dump()
             if updates.pop("retry_generation_increment", False):
                 data["retry_generation"] = desired.retry_generation + 1
@@ -680,13 +661,6 @@ class MemoryRepository:
                 "target_language": heartbeat.target_language,
                 "active_capture_mode": heartbeat.active_capture_mode,
                 "active_audio_device_id": heartbeat.active_audio_device_id,
-                "tx_state": heartbeat.tx_state,
-                "tx_job_id": heartbeat.tx_job_id,
-                "active_tx_audio_device_id": heartbeat.active_tx_audio_device_id,
-                "tx_error": heartbeat.tx_error,
-                "ptt_mode": heartbeat.ptt_mode,
-                "ptt_ready": heartbeat.ptt_ready,
-                "ptt_error": heartbeat.ptt_error,
                 "active_timezone": heartbeat.active_timezone,
                 "last_error": heartbeat.error,
                 "retrying": heartbeat.retrying,
