@@ -1,3 +1,5 @@
-from prana_linux.audio.pulse import PulseBackend
+from prana_linux.audio.alsa import AlsaArecordBackend
 
-__all__ = ["PulseBackend"]
+PulseBackend = AlsaArecordBackend  # old name, kept for existing imports
+
+__all__ = ["AlsaArecordBackend", "PulseBackend"]

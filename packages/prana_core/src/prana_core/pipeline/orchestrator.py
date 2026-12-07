@@ -15,9 +15,9 @@ from prana_core.audio.base import AudioBackend
 from prana_core.audio.exceptions import AudioDeviceNotFoundError
 from prana_core.config.schema import AppConfig
 from prana_core.backend.client import BackendApiError, BackendClient
-from prana_core.pipeline.audio_utils import split_audio_buffer
 from prana_core.pipeline.models import ProcessingResult
 from prana_core.pipeline.segment_processor import SegmentJob, SegmentProcessor
+from prana_core.pipeline.segmenter import SpeechSegmenter
 from prana_core.storage.local import LocalStorage
 from prana_core.common.logger import get_logger
 from prana_core.vad.base import VADBackend, VADState
@@ -28,7 +28,6 @@ from prana_core.pipeline.events import event_bus
 
 logger = get_logger(__name__)
 
-SpeechBuffer = list[np.ndarray]
 CAPTURE_QUEUE_FRAMES = 256
 
 
@@ -44,12 +43,13 @@ class PipelineState(Enum):
     STARTING = auto()
     RUNNING = auto()
     STOPPING = auto()
-    PAUSED = auto()
     ERROR = auto()
 
 
 # ── PipelineOrchestrator ────────────────────────────────────────────
 class PipelineOrchestrator:
+    _capture_thread: threading.Thread | None = None
+
     def __init__(
         self,
         config: AppConfig,
@@ -68,12 +68,7 @@ class PipelineOrchestrator:
         self._audio_backend_factory = audio_backend_factory
         self._segment_processor = SegmentProcessor(config, self._backend, self._storage)
         self._vad = self._create_vad()
-
-        self._vad_buffer: SpeechBuffer = []
-        self._vad_sample_count = 0
-        self._recording = False
-        self._samples_since_speech = 0
-        self._speech_frame_count = 0
+        self._segmenter = SpeechSegmenter(config.vad, config.audio.frame_size)
         self._recorder: AudioRecorder | None = None
         self._capture_queue: queue.Queue[np.ndarray] = queue.Queue(
             maxsize=CAPTURE_QUEUE_FRAMES
@@ -145,12 +140,7 @@ class PipelineOrchestrator:
         self._capture_queue = queue.Queue(maxsize=CAPTURE_QUEUE_FRAMES)
         self._capture_thread = None
         self._capture_dropped_frames = 0
-        self._vad_buffer.clear()
-        self._vad_sample_count = 0
-        self._recording = False
-        self._samples_since_speech = 0
-        self._speech_frame_count = 0
-        self._capture_stop_signal().clear()
+        self._segmenter.reset()
         try:
             self._session.start_session()
             sid = self._session.session_id
@@ -172,18 +162,7 @@ class PipelineOrchestrator:
                     self._executor.submit(self._processor_loop)
                 )
 
-            self._recorder = AudioRecorder(
-                config=self._config.audio,
-                callback=self._audio_callback,
-                backend_factory=self._audio_backend_factory,
-            )
-            self._capture_thread = threading.Thread(
-                target=self._capture_loop,
-                name="prana-capture-vad",
-                daemon=True,
-            )
-            self._capture_thread.start()
-            self._recorder.start()
+            self._start_capture()
 
             with self._state_lock:
                 self._state = PipelineState.RUNNING
@@ -211,6 +190,22 @@ class PipelineOrchestrator:
                 self._state = PipelineState.ERROR
             event_bus.emit("state_changed", PipelineState.ERROR, str(e))
             event_bus.emit("error_occurred", str(e))
+
+    def _start_capture(self) -> None:
+        """Open the audio input and the VAD thread that drains it."""
+        self._capture_stop_event.clear()
+        self._recorder = AudioRecorder(
+            config=self._config.audio,
+            callback=self._audio_callback,
+            backend_factory=self._audio_backend_factory,
+        )
+        self._capture_thread = threading.Thread(
+            target=self._capture_loop,
+            name="prana-capture-vad",
+            daemon=True,
+        )
+        self._capture_thread.start()
+        self._recorder.start()
 
     def _cleanup_failed_start(self) -> None:
         """Release partially-created resources before exposing ERROR state."""
@@ -240,13 +235,13 @@ class PipelineOrchestrator:
             self._state = PipelineState.STOPPING
         event_bus.emit("state_changed", PipelineState.STOPPING, "Stopping...")
         self._stop_event.set()
-        self._capture_stop_signal().set()
+        self._capture_stop_event.set()
         threading.Thread(target=self._do_stop, daemon=True).start()
 
     def _do_stop(self) -> None:
         try:
             self._stop_event.set()
-            self._capture_stop_signal().set()
+            self._capture_stop_event.set()
 
             if self._recorder is not None:
                 self._recorder.stop()
@@ -279,61 +274,6 @@ class PipelineOrchestrator:
                 self._state = PipelineState.ERROR
             event_bus.emit("state_changed", PipelineState.ERROR, str(e))
 
-    def pause_capture_for_tx(self) -> None:
-        """Stop only real-time capture while allowing queued Cloud work to finish."""
-        with self._state_lock:
-            if self._state == PipelineState.PAUSED:
-                return
-            if self._state != PipelineState.RUNNING:
-                raise RuntimeError(f"Cannot pause capture from {self._state.name}")
-            self._state = PipelineState.STOPPING
-        event_bus.emit("state_changed", PipelineState.STOPPING, "Pausing RX for TX")
-        self._capture_stop_signal().set()
-        if self._recorder is not None:
-            self._recorder.stop()
-            self._recorder = None
-        if not self._join_capture_thread():
-            with self._state_lock:
-                self._state = PipelineState.ERROR
-            raise RuntimeError("RX_CAPTURE_PAUSE_TIMEOUT")
-        self._vad_buffer.clear()
-        self._vad_sample_count = 0
-        self._recording = False
-        self._samples_since_speech = 0
-        self._speech_frame_count = 0
-        with self._state_lock:
-            self._state = PipelineState.PAUSED
-        event_bus.emit("state_changed", PipelineState.PAUSED, "RX paused for TX")
-
-    def resume_capture_after_tx(self) -> None:
-        """Resume input capture without replacing in-flight processing workers."""
-        with self._state_lock:
-            if self._state != PipelineState.PAUSED:
-                raise RuntimeError(f"Cannot resume capture from {self._state.name}")
-            self._state = PipelineState.STARTING
-        self._capture_stop_signal().clear()
-        try:
-            self._recorder = AudioRecorder(
-                config=self._config.audio,
-                callback=self._audio_callback,
-                backend_factory=self._audio_backend_factory,
-            )
-            self._capture_thread = threading.Thread(
-                target=self._capture_loop,
-                name="prana-capture-vad",
-                daemon=True,
-            )
-            self._capture_thread.start()
-            self._recorder.start()
-            with self._state_lock:
-                self._state = PipelineState.RUNNING
-            event_bus.emit("state_changed", PipelineState.RUNNING, "")
-        except Exception:
-            self._cleanup_failed_start()
-            with self._state_lock:
-                self._state = PipelineState.ERROR
-            raise
-
     # ── Restart ─────────────────────────────────────────────────────
     def restart(self) -> None:
         if not self._is_state(PipelineState.RUNNING):
@@ -349,7 +289,7 @@ class PipelineOrchestrator:
         # _do_stop sets this flag so workers can exit. A restart must clear it
         # before creating the replacement worker pool.
         self._stop_event.clear()
-        self._capture_stop_signal().clear()
+        self._capture_stop_event.clear()
         self._do_start()
 
     # ── Cleanup ─────────────────────────────────────────────────────
@@ -396,7 +336,7 @@ class PipelineOrchestrator:
     def _capture_loop(self) -> None:
         """Run CPU-heavy VAD work away from the real-time audio callback."""
         logger.info("Capture VAD thread started")
-        while not self._stop_event.is_set() and not self._capture_stop_signal().is_set():
+        while not self._stop_event.is_set() and not self._capture_stop_event.is_set():
             try:
                 audio = self._capture_queue.get(timeout=0.1)
             except queue.Empty:
@@ -413,7 +353,7 @@ class PipelineOrchestrator:
         )
 
     def _join_capture_thread(self) -> bool:
-        thread = getattr(self, "_capture_thread", None)
+        thread = self._capture_thread
         stopped = True
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=5.0)
@@ -426,80 +366,18 @@ class PipelineOrchestrator:
         return stopped
 
     def _process_vad_frame(self, audio: np.ndarray) -> None:
-        sr = self._recorder.sample_rate if self._recorder and self._recorder.sample_rate > 0 else self._config.audio.sample_rate
-        frame_size = self._config.audio.frame_size
+        recorder_rate = self._recorder.sample_rate if self._recorder else 0
+        sr = recorder_rate if recorder_rate > 0 else self._config.audio.sample_rate
         vad_cfg = self._config.vad
-
-        min_silence_frames = int(
-            vad_cfg.min_silence_duration_ms * sr / 1000 / frame_size
-        )
-        min_speech_frames = int(
-            vad_cfg.min_speech_duration_ms * sr / 1000 / frame_size
-        )
-
+        # Cheap energy gate first: the model only runs on frames loud enough to matter.
         energy = float(np.sqrt(np.mean(audio.astype(np.float32) ** 2)))
         if energy < vad_cfg.energy_threshold:
             state = VADState.SILENCE
         else:
             state = self._vad.process(audio, sr)
-
-        logger.debug("VAD: E=%.1f thr=%d state=%s", energy, vad_cfg.energy_threshold, state.name if hasattr(state, 'name') else str(state))
-
-        if state == VADState.SPEECH:
-            self._samples_since_speech = 0
-            if not self._recording:
-                self._vad_buffer = [audio]
-                self._vad_sample_count = len(audio)
-                self._recording = True
-                self._speech_frame_count = 1
-            else:
-                self._vad_buffer.append(audio)
-                self._vad_sample_count += len(audio)
-                self._speech_frame_count += 1
-            self._flush_max_duration_segments(sr, state, frame_size)
-        else:
-            if self._recording:
-                self._vad_buffer.append(audio)
-                self._vad_sample_count += len(audio)
-                self._samples_since_speech += 1
-                self._flush_max_duration_segments(sr, state, frame_size)
-
-                if self._samples_since_speech >= min_silence_frames:
-                    if self._speech_frame_count >= min_speech_frames:
-                        self._enqueue_audio_data(
-                            np.concatenate(self._vad_buffer, axis=0), sr
-                        )
-                    else:
-                        logger.debug("Speech segment too short, discarded")
-                    self._recording = False
-                    self._vad_buffer.clear()
-                    self._vad_sample_count = 0
-                    self._samples_since_speech = 0
-                    self._speech_frame_count = 0
-
-    def _flush_max_duration_segments(
-        self, sample_rate: int, state: VADState, frame_size: int
-    ) -> None:
-        max_samples = int(
-            sample_rate * self._config.vad.max_segment_duration_ms / 1000
-        )
-        if self._vad_sample_count < max_samples:
-            return
-
-        chunks, remainder = split_audio_buffer(self._vad_buffer, max_samples)
-        for chunk in chunks:
-            self._enqueue_audio_data(chunk, sample_rate)
-
-        self._vad_buffer = remainder
-        self._vad_sample_count = sum(len(part) for part in remainder)
-        if state == VADState.SPEECH:
-            self._samples_since_speech = 0
-            self._speech_frame_count = 1 if self._vad_sample_count else 0
-        else:
-            self._samples_since_speech = (
-                (self._vad_sample_count + frame_size - 1) // frame_size
-            )
-            self._speech_frame_count = 0
+        logger.debug("VAD: E=%.1f thr=%d state=%s", energy, vad_cfg.energy_threshold, state.name)
+        for segment in self._segmenter.feed(audio, state, sr):
+            self._enqueue_audio_data(segment, sr)
 
     def _enqueue_audio_data(self, audio_data: np.ndarray, sample_rate: int) -> None:
         if audio_data.dtype != np.int16:
@@ -567,7 +445,7 @@ class PipelineOrchestrator:
             "session_id": self._session.session_id,
             "sequences_processed": self._session.sequence,
             "elapsed_seconds": round(self._session.elapsed_seconds, 1),
-            "recording": self._recording,
+            "recording": self._segmenter.recording,
             "queue_size": self._job_queue.qsize(),
             "vad_backend": self._vad.name,
             "backend_enabled": bool(self._config.backend.api_url),
@@ -577,18 +455,6 @@ class PipelineOrchestrator:
             "backend_last_request_ok": self._segment_processor.last_backend_ok,
             **retry_status,
         }
-
-    def get_account(self) -> dict:
-        return self._backend.me()
-
-    def list_devices(self) -> list[dict]:
-        return self._backend.list_devices()
-
-    def revoke_device(self, device_id: str) -> None:
-        self._backend.revoke_device(device_id)
-
-    def sign_out(self) -> None:
-        self._backend.sign_out()
 
     def shutdown(self, timeout: float = 15.0) -> bool:
         """Stop all pipeline work and wait for cleanup before an account switch."""
@@ -607,10 +473,3 @@ class PipelineOrchestrator:
 
     def retry_last_failed(self) -> bool:
         return self._segment_processor.retry_last_failed()
-
-    def _capture_stop_signal(self) -> threading.Event:
-        signal = getattr(self, "_capture_stop_event", None)
-        if signal is None:
-            signal = threading.Event()
-            self._capture_stop_event = signal
-        return signal

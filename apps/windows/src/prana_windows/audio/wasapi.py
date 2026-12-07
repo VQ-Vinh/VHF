@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 from typing import Callable
-import threading
-import io
-import wave
 
 import numpy as np
 
@@ -13,6 +10,10 @@ from prana_core.config.schema import AudioConfig
 from prana_core.common.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+def _is_wasapi_input(device: dict) -> bool:
+    return device["inputs"] > 0 and "WASAPI" in device["host_api"]
 
 
 class WASAPIBackend(AudioBackend):
@@ -263,6 +264,8 @@ class WASAPIBackend(AudioBackend):
             devices = []
             for i in range(count):
                 info = pa.get_device_info_by_index(i)
+                if cls._is_loopback_device(info):
+                    continue  # listed under capture mode Loopback by list_loopback_devices
                 host_api = pa.get_host_api_info_by_index(info["hostApi"])
                 devices.append(
                     {
@@ -274,6 +277,14 @@ class WASAPIBackend(AudioBackend):
                         "host_api": host_api["name"],
                     }
                 )
+            # Windows lists each input once per host API (MME, DirectSound,
+            # WASAPI, WDM-KS); offer only the WASAPI copy, which capture is
+            # written for.
+            if any(_is_wasapi_input(item) for item in devices):
+                devices = [
+                    item for item in devices
+                    if item["inputs"] <= 0 or _is_wasapi_input(item)
+                ]
             return devices
         finally:
             pa.terminate()
@@ -301,42 +312,3 @@ class WASAPIBackend(AudioBackend):
             return devices
         finally:
             pa.terminate()
-
-    @classmethod
-    def play_wav(
-        cls,
-        data: bytes,
-        device_index: int = -1,
-        stop_event: threading.Event | None = None,
-    ) -> None:
-        import pyaudiowpatch as paw
-
-        with wave.open(io.BytesIO(data), "rb") as source:
-            pa = paw.PyAudio()
-            stream = None
-            try:
-                kwargs = {
-                    "format": pa.get_format_from_width(source.getsampwidth()),
-                    "channels": source.getnchannels(),
-                    "rate": source.getframerate(),
-                    "output": True,
-                }
-                if device_index >= 0:
-                    info = pa.get_device_info_by_index(device_index)
-                    if int(info.get("maxOutputChannels", 0)) < 1:
-                        raise AudioDeviceNotFoundError("Selected TX device has no output channels")
-                    kwargs["output_device_index"] = device_index
-                stream = pa.open(**kwargs)
-                while chunk := source.readframes(4096):
-                    if stop_event is not None and stop_event.is_set():
-                        break
-                    stream.write(chunk)
-            except AudioDeviceNotFoundError:
-                raise
-            except Exception as exc:
-                raise AudioStreamError(f"Failed to play TX audio: {exc}") from exc
-            finally:
-                if stream is not None:
-                    stream.stop_stream()
-                    stream.close()
-                pa.terminate()

@@ -1,0 +1,104 @@
+(footprint "Bourns_SM-LP-5001"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "Bourns SM-LP-5001 600:600 ohm SMD line transformer, land pattern per Bourns datasheet (pads 3.0x1.5, pitch 2.54, 15.0 outer span)")
+  (tags "transformer audio 600 ohm isolation SMD")
+
+  (property "Reference" "REF**" (at 0 -5.8 0)
+    (layer "F.SilkS")
+    (uuid "57ff45fb-339b-4332-864b-7eeecc96b4c6")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "Bourns_SM-LP-5001" (at 0 5.8 0)
+    (layer "F.Fab")
+    (uuid "9aff530d-da89-4bfb-996c-6058a33e23ca")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "e3093514-0991-4ffa-9796-95a32e8b019b")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -7.75 -4.85)
+    (end 7.75 4.85)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "fbb4f95e-f227-468d-a2f5-04606bc9a513")
+  )
+
+  (fp_rect
+    (start -4 -4.6)
+    (end 4 4.6)
+    (stroke (width 0.12) (type default))
+    (fill none)
+    (layer "F.SilkS")
+    (uuid "8e9e7450-02b4-47a7-be70-835817aff094")
+  )
+
+  (fp_rect
+    (start -6.4 -4.5)
+    (end 6.4 4.5)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "d35a23f1-7248-4446-be53-0d0558085bb3")
+  )
+
+  (fp_circle (center -8.1 -3.6) (end -7.75 -3.6) (stroke (width 0.12) (type solid)) (fill yes) (layer "F.SilkS") (uuid "5e78b871-4756-4d4e-853b-2e200d353eca"))
+  (pad "1" smd rect
+    (at -6 -2.54)
+    (size 3 1.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "6d1d095a-3b39-4e8c-80b6-4271844f11f6")
+  )
+
+  (pad "2" smd roundrect
+    (at -6 0)
+    (size 3 1.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (roundrect_rratio 0.25)
+    (uuid "b09aadb1-7a33-4be0-af2b-d4a4214f3e02")
+  )
+
+  (pad "3" smd roundrect
+    (at -6 2.54)
+    (size 3 1.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (roundrect_rratio 0.25)
+    (uuid "f05a0ef5-be3a-4a3d-aac7-465f115f2ca7")
+  )
+
+  (pad "4" smd roundrect
+    (at 6 2.54)
+    (size 3 1.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (roundrect_rratio 0.25)
+    (uuid "9fe5839b-ea09-41b6-9c90-38e5743f67fc")
+  )
+
+  (pad "5" smd roundrect
+    (at 6 0)
+    (size 3 1.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (roundrect_rratio 0.25)
+    (uuid "de91b4cc-3236-4857-8f7a-f6190b3da07c")
+  )
+
+  (pad "6" smd roundrect
+    (at 6 -2.54)
+    (size 3 1.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (roundrect_rratio 0.25)
+    (uuid "c439726f-ca22-4b1d-b9f6-b470dc842d7d")
+  )
+  (model "${KIPRJMOD}/3d/SM-LP-5001.step"
+    (offset (xyz 0 0 0))
+    (scale (xyz 1 1 1))
+    (rotate (xyz 0 0 0))
+  )
+)

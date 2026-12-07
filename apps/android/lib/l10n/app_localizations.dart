@@ -98,53 +98,11 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
-  /// No description provided for @steeringWheel.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated steering wheel'**
-  String get steeringWheel;
-
-  /// No description provided for @steeringLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Left'**
-  String get steeringLeft;
-
-  /// No description provided for @steeringRight.
-  ///
-  /// In en, this message translates to:
-  /// **'Right'**
-  String get steeringRight;
-
-  /// No description provided for @steeringStraight.
-  ///
-  /// In en, this message translates to:
-  /// **'Straight'**
-  String get steeringStraight;
-
-  /// No description provided for @steeringCenter.
-  ///
-  /// In en, this message translates to:
-  /// **'Center'**
-  String get steeringCenter;
-
-  /// No description provided for @steeringAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto — simulation'**
-  String get steeringAuto;
-
   /// No description provided for @moduleDevices.
   ///
   /// In en, this message translates to:
   /// **'Devices'**
   String get moduleDevices;
-
-  /// No description provided for @modulePending.
-  ///
-  /// In en, this message translates to:
-  /// **'Not integrated'**
-  String get modulePending;
 
   /// No description provided for @stationUnavailable.
   ///
@@ -152,47 +110,11 @@ abstract class AppLocalizations {
   /// **'Station unavailable'**
   String get stationUnavailable;
 
-  /// No description provided for @speed.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed'**
-  String get speed;
-
-  /// No description provided for @depth.
-  ///
-  /// In en, this message translates to:
-  /// **'Depth'**
-  String get depth;
-
-  /// No description provided for @heading.
-  ///
-  /// In en, this message translates to:
-  /// **'Heading'**
-  String get heading;
-
   /// No description provided for @position.
   ///
   /// In en, this message translates to:
   /// **'Position'**
   String get position;
-
-  /// No description provided for @control.
-  ///
-  /// In en, this message translates to:
-  /// **'Control'**
-  String get control;
-
-  /// No description provided for @auto.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto'**
-  String get auto;
-
-  /// No description provided for @manual.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual'**
-  String get manual;
 
   /// No description provided for @stationOnline.
   ///
@@ -205,48 +127,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Station Offline'**
   String get stationOffline;
-
-  /// No description provided for @telemetryMock.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry'**
-  String get telemetryMock;
-
-  /// No description provided for @controlMock.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulation — no hardware connected'**
-  String get controlMock;
-
-  /// No description provided for @mapMockNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulation — not for navigation'**
-  String get mapMockNotice;
-
-  /// No description provided for @telemetryMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry — waiting for data'**
-  String get telemetryMissing;
-
-  /// No description provided for @telemetryFresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry — updating'**
-  String get telemetryFresh;
-
-  /// No description provided for @telemetryStale.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry — stale'**
-  String get telemetryStale;
-
-  /// No description provided for @telemetryError.
-  ///
-  /// In en, this message translates to:
-  /// **'Simulated telemetry — data error'**
-  String get telemetryError;
 
   /// No description provided for @start.
   ///
@@ -860,30 +740,6 @@ abstract class AppLocalizations {
   /// **'Audio source'**
   String get audioSource;
 
-  /// No description provided for @txOutputDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Transmit device (TX)'**
-  String get txOutputDevice;
-
-  /// No description provided for @txOutputVia.
-  ///
-  /// In en, this message translates to:
-  /// **'TX plays through'**
-  String get txOutputVia;
-
-  /// No description provided for @txStartRequiredShort.
-  ///
-  /// In en, this message translates to:
-  /// **'START FIRST'**
-  String get txStartRequiredShort;
-
-  /// No description provided for @txTranslationEditHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit the text that will be spoken before sending'**
-  String get txTranslationEditHint;
-
   /// No description provided for @stationInformation.
   ///
   /// In en, this message translates to:
@@ -968,71 +824,11 @@ abstract class AppLocalizations {
   /// **'Search transcripts or translations'**
   String get historySearch;
 
-  /// No description provided for @txHistoryEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No TX history yet'**
-  String get txHistoryEmpty;
-
-  /// No description provided for @txHistoryEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirmed TX transmissions will appear here.'**
-  String get txHistoryEmptyBody;
-
-  /// No description provided for @txHistoryEdited.
-  ///
-  /// In en, this message translates to:
-  /// **'Edited'**
-  String get txHistoryEdited;
-
-  /// No description provided for @txHistoryAttempt.
-  ///
-  /// In en, this message translates to:
-  /// **'Attempt {attempt}'**
-  String txHistoryAttempt(Object attempt);
-
   /// No description provided for @playAudio.
   ///
   /// In en, this message translates to:
   /// **'Play audio'**
   String get playAudio;
-
-  /// No description provided for @txStatusSynthesizing.
-  ///
-  /// In en, this message translates to:
-  /// **'Synthesizing'**
-  String get txStatusSynthesizing;
-
-  /// No description provided for @txStatusQueued.
-  ///
-  /// In en, this message translates to:
-  /// **'Queued'**
-  String get txStatusQueued;
-
-  /// No description provided for @txStatusClaimed.
-  ///
-  /// In en, this message translates to:
-  /// **'Claimed'**
-  String get txStatusClaimed;
-
-  /// No description provided for @txStatusTransmitting.
-  ///
-  /// In en, this message translates to:
-  /// **'Transmitting'**
-  String get txStatusTransmitting;
-
-  /// No description provided for @txStatusCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Completed'**
-  String get txStatusCompleted;
-
-  /// No description provided for @txStatusFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed'**
-  String get txStatusFailed;
 
   /// No description provided for @forgotPassword.
   ///
@@ -1238,276 +1034,6 @@ abstract class AppLocalizations {
   /// **'Speech playback failed. Check the phone Text-to-Speech engine.'**
   String get ttsPlaybackError;
 
-  /// No description provided for @txTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Transmit a translation over VHF'**
-  String get txTitle;
-
-  /// No description provided for @txSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold PTT to speak, then review the translation before transmission.'**
-  String get txSubtitle;
-
-  /// No description provided for @txHoldToTalk.
-  ///
-  /// In en, this message translates to:
-  /// **'HOLD TO TALK'**
-  String get txHoldToTalk;
-
-  /// No description provided for @txReleaseToStop.
-  ///
-  /// In en, this message translates to:
-  /// **'RELEASE TO STOP'**
-  String get txReleaseToStop;
-
-  /// No description provided for @txTransmitIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Transmit in'**
-  String get txTransmitIn;
-
-  /// No description provided for @txReviewShort.
-  ///
-  /// In en, this message translates to:
-  /// **'REVIEW'**
-  String get txReviewShort;
-
-  /// No description provided for @txDoneShort.
-  ///
-  /// In en, this message translates to:
-  /// **'DONE'**
-  String get txDoneShort;
-
-  /// No description provided for @txProcessingShort.
-  ///
-  /// In en, this message translates to:
-  /// **'TRANSLATING'**
-  String get txProcessingShort;
-
-  /// No description provided for @txQueuedShort.
-  ///
-  /// In en, this message translates to:
-  /// **'QUEUED'**
-  String get txQueuedShort;
-
-  /// No description provided for @txTransmittingShort.
-  ///
-  /// In en, this message translates to:
-  /// **'TRANSMITTING'**
-  String get txTransmittingShort;
-
-  /// No description provided for @txRecording.
-  ///
-  /// In en, this message translates to:
-  /// **'Recording voice'**
-  String get txRecording;
-
-  /// No description provided for @txPttHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold the button while speaking. Release it to create a translation.'**
-  String get txPttHint;
-
-  /// No description provided for @txMaxDuration.
-  ///
-  /// In en, this message translates to:
-  /// **'Maximum {seconds} seconds per transmission.'**
-  String txMaxDuration(Object seconds);
-
-  /// No description provided for @txProcessing.
-  ///
-  /// In en, this message translates to:
-  /// **'Preparing translation'**
-  String get txProcessing;
-
-  /// No description provided for @txProcessingBody.
-  ///
-  /// In en, this message translates to:
-  /// **'PRANA is transcribing, translating, and preparing a sample voice.'**
-  String get txProcessingBody;
-
-  /// No description provided for @txReviewTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Review before transmission'**
-  String get txReviewTitle;
-
-  /// No description provided for @txTranscript.
-  ///
-  /// In en, this message translates to:
-  /// **'Recognized speech'**
-  String get txTranscript;
-
-  /// No description provided for @txTranslation.
-  ///
-  /// In en, this message translates to:
-  /// **'Translation to transmit'**
-  String get txTranslation;
-
-  /// No description provided for @txTransmit.
-  ///
-  /// In en, this message translates to:
-  /// **'Transmit over VHF'**
-  String get txTransmit;
-
-  /// No description provided for @txCancel.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard draft'**
-  String get txCancel;
-
-  /// No description provided for @txQueued.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for Station'**
-  String get txQueued;
-
-  /// No description provided for @txQueuedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The translation is ready and waiting for its transmission turn.'**
-  String get txQueuedBody;
-
-  /// No description provided for @txTransmitting.
-  ///
-  /// In en, this message translates to:
-  /// **'Station is transmitting'**
-  String get txTransmitting;
-
-  /// No description provided for @txTransmittingBody.
-  ///
-  /// In en, this message translates to:
-  /// **'RX is paused while the TX signal is being transmitted.'**
-  String get txTransmittingBody;
-
-  /// No description provided for @txCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Transmission complete'**
-  String get txCompleted;
-
-  /// No description provided for @txCompletedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The Station released PTT and returned to RX mode.'**
-  String get txCompletedBody;
-
-  /// No description provided for @txNewMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Create another transmission'**
-  String get txNewMessage;
-
-  /// No description provided for @txStationOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'The Station is offline. TX cannot be started.'**
-  String get txStationOffline;
-
-  /// No description provided for @txStationOfflineDuringTx.
-  ///
-  /// In en, this message translates to:
-  /// **'Connection to the Station was lost during transmission. The TX result is unconfirmed.'**
-  String get txStationOfflineDuringTx;
-
-  /// No description provided for @txPttUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'PTT control is unavailable. Check the Station GPIO or configuration.'**
-  String get txPttUnavailable;
-
-  /// No description provided for @txRetryWaitingStation.
-  ///
-  /// In en, this message translates to:
-  /// **'Wait for the Station to reconnect and confirm failure before retrying.'**
-  String get txRetryWaitingStation;
-
-  /// No description provided for @txRecordingShort.
-  ///
-  /// In en, this message translates to:
-  /// **'RECORDING'**
-  String get txRecordingShort;
-
-  /// No description provided for @txReleaseHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Release to finish'**
-  String get txReleaseHint;
-
-  /// No description provided for @txStationBusy.
-  ///
-  /// In en, this message translates to:
-  /// **'Another device is currently using this Station.'**
-  String get txStationBusy;
-
-  /// No description provided for @txChannelBusy.
-  ///
-  /// In en, this message translates to:
-  /// **'The VHF channel is busy. The transmission was cancelled.'**
-  String get txChannelBusy;
-
-  /// No description provided for @txExpired.
-  ///
-  /// In en, this message translates to:
-  /// **'The TX session expired. Please record it again.'**
-  String get txExpired;
-
-  /// No description provided for @txProcessingFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The translation could not be prepared. Please try again.'**
-  String get txProcessingFailed;
-
-  /// No description provided for @txAudioTooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'The recording exceeds the allowed duration. Please record it again.'**
-  String get txAudioTooLong;
-
-  /// No description provided for @txOutputTooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'The translated audio exceeds 120 seconds. Shorten the text and try again.'**
-  String get txOutputTooLong;
-
-  /// No description provided for @txSynthesisTimeout.
-  ///
-  /// In en, this message translates to:
-  /// **'TX audio synthesis timed out. The job stopped safely; retry manually.'**
-  String get txSynthesisTimeout;
-
-  /// No description provided for @txPlaybackTimeout.
-  ///
-  /// In en, this message translates to:
-  /// **'TX playback timed out. PTT was released safely; check the Station.'**
-  String get txPlaybackTimeout;
-
-  /// No description provided for @txTransmissionFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The Station could not transmit the translation.'**
-  String get txTransmissionFailed;
-
-  /// No description provided for @txDiscardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard the current TX draft?'**
-  String get txDiscardTitle;
-
-  /// No description provided for @txDiscardBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The untransmitted recording or translation will be deleted.'**
-  String get txDiscardBody;
-
-  /// No description provided for @txDiscard.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard and leave'**
-  String get txDiscard;
-
   /// No description provided for @countryLanguageUnavailable.
   ///
   /// In en, this message translates to:
@@ -1556,29 +1082,89 @@ abstract class AppLocalizations {
   /// **'SIM'**
   String get simulatedShort;
 
-  /// No description provided for @telemetryUpdatedAt.
+  /// No description provided for @errorPairingInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Updated at'**
-  String get telemetryUpdatedAt;
+  /// **'The Pairing ID or temporary code is incorrect.'**
+  String get errorPairingInvalid;
 
-  /// No description provided for @gpsPosition.
+  /// No description provided for @errorPairingExpired.
   ///
   /// In en, this message translates to:
-  /// **'GPS position'**
-  String get gpsPosition;
+  /// **'This pairing code has expired. Create a new one on the Station.'**
+  String get errorPairingExpired;
 
-  /// No description provided for @source.
+  /// No description provided for @errorPairingUsed.
   ///
   /// In en, this message translates to:
-  /// **'Source'**
-  String get source;
+  /// **'This pairing code has already been used.'**
+  String get errorPairingUsed;
 
-  /// No description provided for @sourceSimulated.
+  /// No description provided for @errorRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'Simulated'**
-  String get sourceSimulated;
+  /// **'Too many attempts. Please wait a moment and try again.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorStationOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The Station is offline. Check its connection and try again.'**
+  String get errorStationOffline;
+
+  /// No description provided for @errorAudioDeviceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected audio device is not available on the Station.'**
+  String get errorAudioDeviceUnavailable;
+
+  /// No description provided for @errorSubscriptionInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan is not active. Check your account.'**
+  String get errorSubscriptionInactive;
+
+  /// No description provided for @errorEmailNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email before continuing.'**
+  String get errorEmailNotVerified;
+
+  /// No description provided for @errorPlanUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan is not available yet.'**
+  String get errorPlanUnavailable;
+
+  /// No description provided for @errorHistoryLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This day is outside your plan\'s history window.'**
+  String get errorHistoryLocked;
+
+  /// No description provided for @errorServiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation service is temporarily unavailable. Try again later.'**
+  String get errorServiceUnavailable;
+
+  /// No description provided for @errorStationProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'The Station could not process the latest audio.'**
+  String get errorStationProcessing;
+
+  /// No description provided for @errorSegmentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This segment could not be translated.'**
+  String get errorSegmentFailed;
+
+  /// No description provided for @loadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load data'**
+  String get loadFailedTitle;
 }
 
 class _AppLocalizationsDelegate

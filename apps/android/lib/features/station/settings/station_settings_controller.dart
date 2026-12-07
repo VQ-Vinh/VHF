@@ -1,5 +1,6 @@
 import 'package:prana_mobile/core/cancellable_delay.dart';
 import 'package:flutter/foundation.dart';
+import 'package:prana_mobile/core/service_messages.dart';
 import 'package:prana_mobile/domain/station/station.dart';
 import 'package:prana_mobile/domain/station/station_repository.dart';
 
@@ -17,11 +18,7 @@ class StationSettingsController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  Future<bool> save({
-    String? captureMode,
-    String? audioDeviceId,
-    String? txAudioDeviceId,
-  }) async {
+  Future<bool> save({String? captureMode, String? audioDeviceId}) async {
     if (_disposed || saving || applying || refreshing) return false;
     saving = true;
     error = null;
@@ -32,7 +29,6 @@ class StationSettingsController extends ChangeNotifier {
         stationId,
         captureMode: captureMode,
         audioDeviceId: audioDeviceId,
-        txAudioDeviceId: txAudioDeviceId,
       );
       if (_disposed) return false;
       saving = false;
@@ -45,9 +41,7 @@ class StationSettingsController extends ChangeNotifier {
             (captureMode == null ||
                 current.desired.captureMode == captureMode) &&
             (audioDeviceId == null ||
-                current.desired.audioDeviceId == audioDeviceId) &&
-            (txAudioDeviceId == null ||
-                current.desired.txAudioDeviceId == txAudioDeviceId)) {
+                current.desired.audioDeviceId == audioDeviceId)) {
           error = null;
           return true;
         }
@@ -58,7 +52,7 @@ class StationSettingsController extends ChangeNotifier {
         await _delay.wait(const Duration(milliseconds: 250));
       }
     } catch (exception) {
-      if (!_disposed) error = exception.toString();
+      if (!_disposed) error = errorMessageKey(exception);
     } finally {
       saving = false;
       applying = false;
@@ -94,7 +88,7 @@ class StationSettingsController extends ChangeNotifier {
       }
       if (!_disposed) refreshResultKey = 'device_scan_timeout';
     } catch (exception) {
-      if (!_disposed) error = exception.toString();
+      if (!_disposed) error = errorMessageKey(exception);
     } finally {
       refreshing = false;
       _changed();

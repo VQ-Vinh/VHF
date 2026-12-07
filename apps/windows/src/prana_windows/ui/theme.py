@@ -32,7 +32,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QColor, QPalette
 
 # Accessibility notes, measured rather than assumed:
-#   `transmit` on the dark console panel is 3.48:1 and `text_muted` on the light
+#   `danger` on the dark console panel is 3.48:1 and `text_muted` on the light
 #   canvas is 4.27:1 -- both below 4.5:1. The Flutter app only uses them for
 #   dots, borders and bold uppercase labels, where the 3:1 threshold applies.
 #   Do not move them onto small body text; every other pair here is >= 4.6:1.
@@ -66,15 +66,11 @@ LIGHT: dict[str, str] = {
     "console_ink": "#0D2B4F",
     "console_muted": "#607983",
     # Signalling
-    "transmit": "#B12F40",
-    "transmit_hover": "#C63A4C",
-    "on_transmit": "#FFFFFF",
+    "danger": "#B12F40",
     "ok": "#21835A",
     "ok_soft": "#E3F4EB",
-    # Stop-RX is amber, NOT `transmit`. The Flutter console reuses red for
-    # "STOP CAPTURE" and for a held PTT, which puts one colour on "stop
-    # receiving" and on "transmit on a live marine channel". Those two have
-    # very different consequences, so the desktop keeps them apart.
+    # Stop-RX is amber, NOT `danger`: stopping reception is a normal command,
+    # not an error, so the desktop keeps the two apart.
     "stop": "#F4B942",
     "stop_hover": "#FFC957",
     "on_stop": "#2D2106",
@@ -101,17 +97,6 @@ LIGHT: dict[str, str] = {
     "gridline": "#DCE7F1",
     "tooltip_bg": "#0D2B4F",
     "tooltip_text": "#FFFFFF",
-    # Instruments. A helm is wood and brass in either theme; the dark set is
-    # the same materials a stop darker so the wheel does not glare at night.
-    # North is red on any compass, and is kept off the `transmit` token so the
-    # two can move apart.
-    "wheel_wood": "#8B5A2B",
-    "wheel_wood_light": "#B98352",
-    "wheel_wood_shade": "#5C3A1A",
-    "wheel_brass": "#C49A3A",
-    "wheel_brass_light": "#F0D78C",
-    "wheel_brass_shade": "#7A5C1E",
-    "compass_north": "#C62F3A",
 }
 
 DARK: dict[str, str] = {
@@ -143,9 +128,7 @@ DARK: dict[str, str] = {
     "console_ink": "#E0EEF7",
     "console_muted": "#8AA4B8",
     # Signalling
-    "transmit": "#C33F4F",
-    "transmit_hover": "#D95464",
-    "on_transmit": "#FFFFFF",
+    "danger": "#C33F4F",
     "ok": "#3FD69A",
     "ok_soft": "#12372A",
     "stop": "#E3B341",
@@ -174,14 +157,6 @@ DARK: dict[str, str] = {
     "gridline": "#345064",
     "tooltip_bg": "#E0EEF7",
     "tooltip_text": "#0D2B4F",
-    # Instruments; see the note in LIGHT.
-    "wheel_wood": "#6E4724",
-    "wheel_wood_light": "#946640",
-    "wheel_wood_shade": "#3A2510",
-    "wheel_brass": "#A5823A",
-    "wheel_brass_light": "#D2BA78",
-    "wheel_brass_shade": "#5E4719",
-    "compass_north": "#F0616B",
 }
 THEMES = {"light": LIGHT, "dark": DARK}
 DEFAULT_THEME = "light"

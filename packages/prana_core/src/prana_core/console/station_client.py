@@ -7,7 +7,6 @@ needs none of the audio-upload path.
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -27,9 +26,6 @@ from prana_core.console.models import (
 
 # Renew well inside the server's 120s TTL so two missed beats are survivable.
 CONTROL_RENEW_SECONDS = 45
-# The console never transmits longer than the owner's plan allows; this is only
-# the absolute ceiling the API itself enforces.
-MAX_TX_SECONDS = 120
 
 
 class OperatorStationClient:
@@ -153,7 +149,6 @@ class OperatorStationClient:
         target_language: str | None = None,
         capture_mode: str | None = None,
         audio_device_id: str | None = None,
-        tx_audio_device_id: str | None = None,
         refresh_capabilities: bool = False,
         retry: bool = False,
     ) -> DesiredState:
@@ -163,7 +158,6 @@ class OperatorStationClient:
             ("target_language", target_language),
             ("capture_mode", capture_mode),
             ("audio_device_id", audio_device_id),
-            ("tx_audio_device_id", tx_audio_device_id),
         ):
             if value is not None:
                 body[key] = value
@@ -227,68 +221,5 @@ class OperatorStationClient:
             timeout=60,
         ).content
 
-    # -- TX ---------------------------------------------------------------
 
-    def create_tx_draft(
-        self,
-        station_id: str,
-        epoch: int,
-        audio: bytes,
-        target_language: str,
-        request_id: str | None = None,
-    ) -> tuple[dict, str]:
-        """Upload a recording for transmission.
-
-        `request_id` is the idempotency key. Callers keep it so that a timeout can
-        be resolved by fetching the draft rather than re-uploading, which would
-        risk transmitting the same audio twice.
-
-        Every TX call carries the control epoch: the server refuses to key a
-        radio for anyone not holding the current lease, and the epoch is what
-        proves it.
-        """
-        request_id = request_id or str(uuid.uuid4())
-        payload = self._request(
-            "POST",
-            f"/stations/{station_id}/tx/drafts",
-            files={"audio": ("tx.wav", audio, "audio/wav")},
-            data={"target_language": target_language},
-            headers={"X-Request-ID": request_id, "X-Control-Epoch": str(epoch)},
-            timeout=180,
-        ).json()
-        return payload, request_id
-
-    def get_tx_draft(self, station_id: str, epoch: int, draft_id: str) -> dict:
-        return self._request(
-            "GET",
-            f"/stations/{station_id}/tx/drafts/{draft_id}",
-            headers={"X-Control-Epoch": str(epoch)},
-        ).json()
-
-    def confirm_tx_draft(
-        self, station_id: str, epoch: int, draft_id: str, translation: str
-    ) -> dict:
-        return self._request(
-            "POST",
-            f"/stations/{station_id}/tx/drafts/{draft_id}/confirm",
-            json={"translation": translation},
-            headers={"X-Control-Epoch": str(epoch)},
-            timeout=120,
-        ).json()
-
-    def cancel_tx_draft(self, station_id: str, epoch: int, draft_id: str) -> None:
-        self._request(
-            "DELETE",
-            f"/stations/{station_id}/tx/drafts/{draft_id}",
-            headers={"X-Control-Epoch": str(epoch)},
-        )
-
-    def retry_tx_draft(self, station_id: str, epoch: int, draft_id: str) -> dict:
-        return self._request(
-            "POST",
-            f"/stations/{station_id}/tx/drafts/{draft_id}/retry",
-            headers={"X-Control-Epoch": str(epoch)},
-        ).json()
-
-
-__all__ = ["CONTROL_RENEW_SECONDS", "MAX_TX_SECONDS", "OperatorStationClient"]
+__all__ = ["CONTROL_RENEW_SECONDS", "OperatorStationClient"]

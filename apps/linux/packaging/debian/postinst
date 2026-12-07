@@ -8,7 +8,10 @@ if ! getent passwd prana-elex >/dev/null; then
     adduser --system --ingroup prana-elex --home /var/lib/prana-elex --no-create-home prana-elex
 fi
 install -d -o prana-elex -g prana-elex -m 0750 /var/lib/prana-elex
-usermod -a -G audio,gpio prana-elex || true
+# systemd refuses to start a unit whose SupplementaryGroups name a group that
+# does not exist -- it fails with 216/GROUP.
+getent group audio >/dev/null || addgroup --system audio
+usermod -a -G audio prana-elex || true
 systemctl daemon-reload || true
 systemctl enable prana-station.service || true
 systemctl restart prana-station.service || true

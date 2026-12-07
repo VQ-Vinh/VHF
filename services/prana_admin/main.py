@@ -316,7 +316,6 @@ def _plan_rows(db) -> list[dict]:
         item.setdefault("availability", "available")
         item.setdefault("sort_order", 0)
         item.setdefault("max_stations", 2)
-        item.setdefault("tx_max_recording_seconds", 60)
         item.setdefault(
             "history_past_days",
             _DEFAULT_HISTORY_PAST_DAYS.get(snap.id, 0),
@@ -1072,7 +1071,6 @@ def update_plan(
     max_devices: int = Form(...),
     max_stations: int = Form(2),
     history_past_days: int | None = Form(None),
-    tx_max_recording_seconds: int = Form(60),
     sort_order: int = Form(...),
     csrf_token: str = Form(),
     operator: str = Header(default=None, alias="X-Goog-Authenticated-User-Email"),
@@ -1093,7 +1091,6 @@ def update_plan(
         "max_devices": (max_devices, 1, 10),
         "max_stations": (max_stations, 1, 20),
         "history_past_days": (history_past_days, 0, 365),
-        "tx_max_recording_seconds": (tx_max_recording_seconds, 5, 120),
         "sort_order": (sort_order, 0, 1_000),
     }
     for field, (value, minimum, maximum) in limits.items():
@@ -1118,7 +1115,6 @@ def update_plan(
         "max_devices": max_devices,
         "max_stations": max_stations,
         "history_past_days": history_past_days,
-        "tx_max_recording_seconds": tx_max_recording_seconds,
         "sort_order": sort_order,
         "updated_at": firestore.SERVER_TIMESTAMP,
         "updated_by": email,

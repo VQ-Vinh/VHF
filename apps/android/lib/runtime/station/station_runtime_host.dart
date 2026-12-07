@@ -35,10 +35,6 @@ class _StationRuntimeHostState extends ConsumerState<StationRuntimeHost>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final foreground = state == AppLifecycleState.resumed;
-    final id = ref.read(activeSpeechStationProvider);
-    if (!foreground && id != null) {
-      ref.read(stationSessionProvider(id)).tx.cancelRecordingForBackground();
-    }
     ref.read(translationSpeechProvider).setForeground(foreground);
   }
 

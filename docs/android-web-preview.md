@@ -26,14 +26,13 @@ vẫn hoạt động, nhưng debugging nâng cao cần Dart Debug extension. C�
 
 ## Màn hình và thao tác
 
-- Hai Station: VINH online/idle và Harbor offline. Dashboard đã được gộp vào
-  Control trong source hiện tại; preview giữ nguyên Control và Live VHF,
-  gồm instrument, bản đồ, tọa độ và vô lăng. Link `/dashboard` vẫn về Control.
+- Hai Station: VINH online/idle và Harbor offline. Vào Station là thẳng Live VHF;
+  History và Settings mở từ Live. Link cũ `/control` và `/dashboard` về Live.
 - START/STOP chỉ đổi trạng thái demo. Khi running, mỗi 5 giây có một RX mới;
-  Live và History dùng chung dữ liệu. History RX/TX có mẫu hôm nay và hai ngày trước.
-- HTT: bật START rồi giữ nút thu, nhả để tạo draft. Confirm mô phỏng queued,
-  transmitting và completed trong khoảng 6 giây. Không xin mic, không phát âm thanh.
-- History có tìm kiếm, ngày, RX/TX và detail. Playback mô phỏng 2 giây và dừng
+  Live và History dùng chung dữ liệu. History RX có mẫu hôm nay và hai ngày trước.
+- Không có TX: chức năng phát đã được gỡ khỏi sản phẩm vì luật hàng hải không cho
+  can thiệp mạch phát của máy VHF.
+- History (chỉ RX) có tìm kiếm, ngày và detail. Playback mô phỏng 2 giây và dừng
   khi rời trang hoặc background; tách biệt với Auto Audio.
 - Settings dùng thiết bị USB demo. Country và plan cập nhật trong phiên.
   Ghép Station, liên kết Google và gửi email không thực hiện dịch vụ thật.
@@ -51,16 +50,14 @@ Mobile `main.dart` không thay đổi và không import preview.
 
 | Thành phần | Trách nhiệm |
 | --- | --- |
-| `preview/demo_store.dart` | Kho phiên dùng chung: Station/projection, RX/History, TX, Settings, account; clock có thể inject |
+| `preview/demo_store.dart` | Kho phiên dùng chung: Station/projection, RX/History, Settings, account; clock có thể inject |
 | `preview/demo_api.dart` | Implements `PranaApi` mà không gọi constructor Dio/Firebase; thao tác không hỗ trợ fail closed |
-| `preview/demo_adapters.dart` | Auth demo, StationRepository, recorder, TxRepository, speech/source/history playback giả |
+| `preview/demo_adapters.dart` | Auth demo, StationRepository, speech/source/history playback giả |
 | `preview/preview_storage.dart` | Giữ contract secure storage cho controller hiện có; conditional import localStorage Web/memory test |
 | `preview/preview_app.dart` | Provider overrides, toolbar, session reset; chặn Firebase/Firestore trực tiếp |
-| `domain/radio/history_audio_engine.dart` | Interface phát History được inject |
-| `data/radio/history_audio.dart` | Adapter native giữ download, file tạm, audio và cleanup ngoài widget |
 
-Preview dùng stream từ kho demo thay cho live polling HTTP; telemetry giữ mock
-repository/controller hiện có. Chuyển tab giữ cùng runtime, recorder và subscription.
+Preview dùng stream từ kho demo thay cho live polling HTTP. Chuyển trang giữ cùng
+runtime và subscription.
 History Screen sở hữu một player; rời tab/đóng widget hủy playback. Account dùng
 AuthenticationService cho link Google, reset password và resend verification.
 Router chỉ thêm điểm inject cho màn sign-in/pairing, không nhân bản bảng route.
@@ -80,17 +77,19 @@ flutter build web --target lib/main_preview.dart --no-pub --no-web-resources-cdn
 ```
 
 `preview_test.dart` kiểm tra shared store, Settings/Country/plan, persistence,
-route/runtime/telemetry identity, HTT qua tab, TX, sign out/reset, late Future
+route/runtime identity, sign out/reset, late Future
 và cleanup. Firebase/Firestore bị chặn; API là adapter không tạo Dio.
 `preview_layout_test.dart` render sáu màn qua widths 320/375/390/400/430/768/1024/1920
 và 800×360; EN/VI, sáng/tối, chữ 1×/1.5×/2×. Kiểm tra exception layout và text clipping.
 
 Các kết quả này là **mock/contract/UI evidence**. Preview không chứng minh audio,
-camera, lifecycle native, RF/PTT hoặc phần cứng. Không có APK/iOS build trong iteration.
+camera, lifecycle native, RF hoặc phần cứng. Không có APK build trong iteration.
 Flutter Web JavaScript chạy được; Wasm chưa là mục tiêu (plugin `flutter_tts`
 hiện phát cảnh báo Wasm dry-run). Không đổi dependency để xử lý cảnh báo này.
 
 ### Kết quả iteration 12/09/2026
+
+> Ghi chú lịch sử: iteration này còn TX (HTT, draft); TX đã gỡ khỏi sản phẩm sau đó.
 
 - Baseline: 185 Flutter tests. Sau thay đổi: **201/201 PASS**;
   lần kiểm tra cuối chạy tuần tự với `--concurrency 1`.
@@ -111,4 +110,4 @@ hiện phát cảnh báo Wasm dry-run). Không đổi dependency để xử lý 
   Máy kiểm chứng không có Chrome; Edge debug launch thất bại, Web Server chạy được.
 - Test TX có sẵn dùng timer thực 5 ms từng fail khi tranh CPU với Web compile;
   dùng `flutter test --no-pub --concurrency 1` khi cần tránh cạnh tranh tài nguyên.
-- Audio/camera/native lifecycle/RF/PTT/phần cứng: **CHƯA KIỂM CHỨNG** bằng preview.
+- Audio/camera/native lifecycle/RF/phần cứng: **CHƯA KIỂM CHỨNG** bằng preview.

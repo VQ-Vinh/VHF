@@ -18,8 +18,6 @@ def validate_wav(
     data: bytes,
     max_bytes: int,
     max_seconds: int,
-    *,
-    too_long_code: str = "AUDIO_TOO_LARGE",
 ) -> AudioInfo:
     if len(data) > max_bytes:
         raise api_error(413, "AUDIO_TOO_LARGE", f"Audio exceeds {max_bytes} bytes")
@@ -39,7 +37,7 @@ def validate_wav(
     if exact > max_seconds:
         raise api_error(
             413,
-            too_long_code,
+            "AUDIO_TOO_LARGE",
             f"Audio exceeds {max_seconds} seconds",
             max_seconds=max_seconds,
         )

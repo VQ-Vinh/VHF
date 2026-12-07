@@ -54,7 +54,7 @@ def render_fixtures(output: Path) -> None:
     plans = [{"id": "free", "name": "Synthetic Free Plan", "monthly_audio_seconds": 600,
               "audio_seconds_limit": 600, "availability": "available", "requests_per_minute": 30,
               "max_devices": 2, "max_concurrency": 2, "max_stations": 2, "sort_order": 10,
-              "history_past_days": 7, "tx_max_recording_seconds": 60}]
+              "history_past_days": 7}]
     user = {"email": email, "status": "pending_payment", "plan_id": "free",
             "expires": "2026-09-20 10:00", "email_verified": True}
     pagination = {"cursor": "", "first_query": "", "next_query": ""}

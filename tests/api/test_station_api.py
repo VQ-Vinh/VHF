@@ -16,29 +16,12 @@ from fastapi.testclient import TestClient
 from unittest.mock import patch
 
 from services.prana_api.auth import Identity, require_identity
-from services.prana_api.main import app, get_repository, get_tx_repository
+from services.prana_api.main import app, get_repository
 from services.prana_api.google_services import ModelResult
 from services.prana_api.memory_repository import MemoryRepository
 from services.prana_api.storage_paths import station_storage_folder
 from services.prana_api.models import Plan, ProcessingResponse, UserAccount
 from services.prana_api.security import canonical_request, canonical_station_request, station_payload_hash
-from services.prana_api.tx_repository import MemoryTxRepository
-
-
-# 2026-09-10T00:00Z puts Pacific/Auckland on the 10th and Pacific/Honolulu on
-# the 9th, so a filename built from the owner's zone cannot be mistaken for one
-# built from the server's clock.
-TX_FILENAME_INSTANT = datetime(2026, 9, 10, tzinfo=timezone.utc)
-
-
-class FrozenClock(datetime):
-    """datetime whose now() is fixed; strptime and the rest still work."""
-
-    @classmethod
-    def now(cls, tz=None):
-        if tz is None:
-            return TX_FILENAME_INSTANT.replace(tzinfo=None)
-        return TX_FILENAME_INSTANT.astimezone(tz)
 
 
 def wav_bytes(seconds: float = 1) -> bytes:
@@ -73,8 +56,6 @@ class Archive:
     def __init__(self):
         self.audio = {}
         self.station_calls = []
-        self.tx_source_calls = []
-        self.tx_output_calls = []
 
     def archive(self, *_args):
         uid, session_id, request_id, audio, _response = _args
@@ -110,36 +91,6 @@ class Archive:
     def download_audio(self, object_name):
         return self.audio.get(object_name)
 
-    def archive_tx_source(self, station_id, station_name, audio_filename, date_path, source):
-        source_object = (
-            f"VHF-Storage/{station_name}_{station_id[:8]}/TX/source/"
-            f"{date_path}/{audio_filename}"
-        )
-        self.tx_source_calls.append(
-            {"audio_filename": audio_filename, "date_path": date_path}
-        )
-        self.audio[source_object] = source
-        return source_object
-
-    def archive_tx_output(self, station_id, station_name, audio_filename, date_path, output, _metadata):
-        output_object = (
-            f"VHF-Storage/{station_name}_{station_id[:8]}/TX/output/"
-            f"{date_path}/{audio_filename}"
-        )
-        self.tx_output_calls.append(
-            {"audio_filename": audio_filename, "date_path": date_path}
-        )
-        self.audio[output_object] = output
-        return output_object
-
-
-class Synthesizer:
-    texts = []
-
-    def synthesize_with_over(self, text, _target_language):
-        type(self).texts.append(text)
-        return wav_bytes()
-
 
 class StationApiTests(unittest.TestCase):
     def setUp(self):
@@ -163,8 +114,6 @@ class StationApiTests(unittest.TestCase):
         )
         app.dependency_overrides[get_repository] = lambda: self.repo
         app.dependency_overrides[require_identity] = lambda: self.identity
-        self.tx_repo = MemoryTxRepository()
-        app.dependency_overrides[get_tx_repository] = lambda: self.tx_repo
         self.client = TestClient(app, raise_server_exceptions=False)
         self.private = Ed25519PrivateKey.generate()
         public = self.private.public_key().public_bytes(
@@ -222,11 +171,6 @@ class StationApiTests(unittest.TestCase):
             "target_language": "en",
             "active_capture_mode": "device",
             "active_audio_device_id": "usb-input",
-            "tx_state": "idle",
-            "tx_job_id": "",
-            "active_tx_audio_device_id": "usb-output",
-            "ptt_mode": "gpio",
-            "ptt_ready": True,
         }
         payload.update(overrides)
         response = self.client.post(
@@ -507,6 +451,9 @@ class StationApiTests(unittest.TestCase):
             "observed_generation": 1,
             "target_language": "vi",
             "error": None,
+            # Sent by Stations built before TX was removed; the signature must
+            # still verify and none of it may be stored or served.
+            "tx_state": "idle",
             "ptt_mode": "unavailable",
             "ptt_ready": False,
             "ptt_error": "PTT_UNAVAILABLE",
@@ -527,9 +474,8 @@ class StationApiTests(unittest.TestCase):
         self.assertTrue(station["storage_folder"].endswith(self.station_id[:8]))
         self.assertEqual(station["observed_generation"], 1)
         self.assertEqual(station["sequence"], 4)
-        self.assertEqual(station["ptt_mode"], "unavailable")
-        self.assertFalse(station["ptt_ready"])
-        self.assertEqual(station["ptt_error"], "PTT_UNAVAILABLE")
+        for removed in ("tx_state", "ptt_mode", "ptt_ready", "ptt_error"):
+            self.assertNotIn(removed, station)
 
         self.assertEqual(self.client.delete(f"/v1/stations/{self.station_id}").status_code, 204)
         denied = self.client.get(
@@ -983,322 +929,6 @@ class StationApiTests(unittest.TestCase):
             response.json()["entitlements"]["max_concurrency"],
             2,
         )
-
-    def test_tx_draft_confirm_claim_download_and_complete(self):
-        self.create_and_claim()
-        self.repo.update_station_desired_state(
-            self.identity.uid, self.station_id, {"running": True}
-        )
-        self.heartbeat()
-        archive = Archive()
-        request_id = str(uuid.uuid4())
-        with patch("services.prana_api.main.get_processor", return_value=Processor()), patch(
-            "services.prana_api.main.get_tx_synthesizer", return_value=Synthesizer()
-        ), patch("services.prana_api.main.get_archive", return_value=archive):
-            draft = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts",
-                data={"target_language": "vi"},
-                files={"audio": ("phone.wav", wav_bytes(), "audio/wav")},
-                headers={"X-Request-ID": request_id},
-            )
-            self.assertEqual(draft.status_code, 200, draft.text)
-            self.assertEqual(draft.json()["status"], "review_ready")
-
-            confirmed = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts/{request_id}/confirm",
-                json={"translation": "Chuyển sang kênh 18."},
-            )
-            self.assertEqual(confirmed.status_code, 200, confirmed.text)
-            self.assertEqual(confirmed.json()["translation"], "Chuyển sang kênh 18.")
-            self.assertTrue(confirmed.json()["translation_edited"])
-            self.assertRegex(
-                confirmed.json()["audio_filename"],
-                r"^\d{8}_\d{6}_\d{4}\.wav$",
-            )
-            self.assertEqual(Synthesizer.texts[-1], "Chuyển sang kênh 18.")
-            synthesis_count = len(Synthesizer.texts)
-            duplicate = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts/{request_id}/confirm",
-                json={"translation": "Chuyển sang kênh 18."},
-            )
-            self.assertEqual(duplicate.status_code, 200, duplicate.text)
-            self.assertEqual(len(Synthesizer.texts), synthesis_count)
-
-            claim_path = f"/v1/stations/{self.station_id}/tx/jobs/claim"
-            claimed = self.client.post(
-                claim_path,
-                headers=self.signed_headers("POST", claim_path, {}),
-            )
-            self.assertEqual(claimed.status_code, 200, claimed.text)
-            self.assertEqual(claimed.json()["id"], request_id)
-
-            audio_path = f"/v1/stations/{self.station_id}/tx/jobs/{request_id}/audio"
-            output = self.client.get(
-                audio_path,
-                params={"kind": "output"},
-                headers=self.signed_headers("GET", audio_path, {}),
-            )
-            self.assertEqual(output.status_code, 200, output.text)
-            self.assertEqual(output.headers["content-type"], "audio/wav")
-
-            status_path = f"/v1/stations/{self.station_id}/tx/jobs/{request_id}/status"
-            transmitting = {"status": "transmitting"}
-            response = self.client.post(
-                status_path,
-                json=transmitting,
-                headers=self.signed_headers("POST", status_path, transmitting),
-            )
-            self.assertEqual(response.status_code, 200, response.text)
-            completed = {"status": "completed"}
-            response = self.client.post(
-                status_path,
-                json=completed,
-                headers=self.signed_headers("POST", status_path, completed),
-            )
-            self.assertEqual(response.status_code, 200, response.text)
-            self.assertEqual(response.json()["status"], "completed")
-
-            days = self.client.get(
-                f"/v1/stations/{self.station_id}/tx/history/days",
-                params={"timezone_offset_minutes": 420},
-            )
-            self.assertEqual(days.status_code, 200, days.text)
-            self.assertEqual(days.json()[0]["result_count"], 1)
-            history_date = days.json()[0]["date"]
-            # Regression: TX jobs carry "created_at", not "timestamp", so the
-            # grouping key used to fall back to datetime.min and bucket every
-            # job under 0001-01-01.
-            self.assertEqual(
-                history_date,
-                datetime.now(timezone(timedelta(minutes=420))).date().isoformat(),
-            )
-            jobs = self.client.get(
-                f"/v1/stations/{self.station_id}/tx/history/days/{history_date}/jobs",
-                params={"timezone_offset_minutes": 420},
-            )
-            self.assertEqual(jobs.status_code, 200, jobs.text)
-            self.assertEqual(jobs.json()["items"][0]["id"], request_id)
-            history_audio = self.client.get(
-                f"/v1/stations/{self.station_id}/tx/history/{request_id}/audio"
-            )
-            self.assertEqual(history_audio.status_code, 200, history_audio.text)
-            self.assertEqual(history_audio.headers["content-type"], "audio/wav")
-
-    def test_tx_archive_date_path_matches_filename_for_source_and_output(self):
-        self.create_and_claim()
-        self.repo.update_station_desired_state(
-            self.identity.uid, self.station_id, {"running": True}
-        )
-        self.heartbeat()
-        archive = Archive()
-        request_id = str(uuid.uuid4())
-        with patch("services.prana_api.main.get_processor", return_value=Processor()), patch(
-            "services.prana_api.main.get_tx_synthesizer", return_value=Synthesizer()
-        ), patch("services.prana_api.main.get_archive", return_value=archive):
-            draft = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts",
-                data={"target_language": "vi"},
-                files={"audio": ("phone.wav", wav_bytes(), "audio/wav")},
-                headers={"X-Request-ID": request_id},
-            )
-            self.assertEqual(draft.status_code, 200, draft.text)
-            confirmed = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts/{request_id}/confirm",
-                json={"translation": "Chuyển sang kênh 18."},
-            )
-            self.assertEqual(confirmed.status_code, 200, confirmed.text)
-
-        source = archive.tx_source_calls[-1]
-        output = archive.tx_output_calls[-1]
-        # Regression: output used to fall back to datetime.min and archive under
-        # "1/01/01" because the TX job dict has no "timestamp" key.
-        self.assertRegex(output["date_path"], r"^\d{4}/\d{2}/\d{2}$")
-        self.assertEqual(
-            output["date_path"][:4],
-            f"{datetime.now(timezone.utc).year:04d}",
-        )
-        # Source, output and result of one job must share one folder.
-        self.assertEqual(output["date_path"], source["date_path"])
-        # And that folder must be the one encoded in the logical filename.
-        self.assertEqual(
-            output["date_path"].replace("/", ""),
-            output["audio_filename"][:8],
-        )
-
-    def test_tx_filename_date_follows_the_owner_timezone(self):
-        self.create_and_claim()
-        self.repo.update_station_desired_state(
-            self.identity.uid, self.station_id, {"running": True}
-        )
-        self.heartbeat()
-        # The country catalog spans 22 hours, from Pacific/Honolulu at UTC-10 to
-        # Pacific/Auckland at UTC+12, so every zone in it shares one calendar
-        # date while UTC sits between 10:00 and 12:00. No pair of zones can tell
-        # an owner timezone from the server's during those two hours, which used
-        # to fail this test once a day. Drive the endpoint from a fixed instant
-        # instead, chosen so the two zones fall on different dates.
-        seen = {}
-        for country, zone in (("NZ", "Pacific/Auckland"), ("US", "Pacific/Honolulu")):
-            patched = self.client.patch(
-                "/v1/me", json={"country_code": country, "timezone": zone}
-            )
-            self.assertEqual(patched.status_code, 200, patched.text)
-            request_id = str(uuid.uuid4())
-            with patch(
-                "services.prana_api.main.get_processor", return_value=Processor()
-            ), patch(
-                "services.prana_api.main.get_archive", return_value=Archive()
-            ), patch("services.prana_api.main.datetime", FrozenClock):
-                draft = self.client.post(
-                    f"/v1/stations/{self.station_id}/tx/drafts",
-                    data={"target_language": "vi"},
-                    files={"audio": ("phone.wav", wav_bytes(), "audio/wav")},
-                    headers={"X-Request-ID": request_id},
-                )
-            self.assertEqual(draft.status_code, 200, draft.text)
-            seen[zone] = draft.json()["audio_filename"][:8]
-            self.assertEqual(
-                seen[zone],
-                TX_FILENAME_INSTANT.astimezone(ZoneInfo(zone)).strftime("%Y%m%d"),
-            )
-        self.assertNotEqual(seen["Pacific/Auckland"], seen["Pacific/Honolulu"])
-
-    def test_tx_create_and_confirm_require_station_start(self):
-        self.create_and_claim()
-        archive = Archive()
-        request_id = str(uuid.uuid4())
-        with patch("services.prana_api.main.get_processor", return_value=Processor()), patch(
-            "services.prana_api.main.get_archive", return_value=archive
-        ):
-            blocked = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts",
-                data={"target_language": "vi"},
-                files={"audio": ("phone.wav", wav_bytes(), "audio/wav")},
-                headers={"X-Request-ID": request_id},
-            )
-            self.assertEqual(blocked.status_code, 409, blocked.text)
-            self.assertEqual(blocked.json()["detail"]["code"], "TX_NOT_STARTED")
-
-            self.repo.update_station_desired_state(
-                self.identity.uid, self.station_id, {"running": True}
-            )
-            self.heartbeat()
-            draft = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts",
-                data={"target_language": "vi"},
-                files={"audio": ("phone.wav", wav_bytes(), "audio/wav")},
-                headers={"X-Request-ID": request_id},
-            )
-            self.assertEqual(draft.status_code, 200, draft.text)
-            self.repo.update_station_desired_state(
-                self.identity.uid, self.station_id, {"running": False}
-            )
-            confirm = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts/{request_id}/confirm",
-                json={"translation": draft.json()["translation"]},
-            )
-            self.assertEqual(confirm.status_code, 409, confirm.text)
-            self.assertEqual(confirm.json()["detail"]["code"], "TX_NOT_STARTED")
-
-    def test_tx_draft_enforces_current_plan_recording_limit(self):
-        self.create_and_claim()
-        self.repo.update_station_desired_state(
-            self.identity.uid, self.station_id, {"running": True}
-        )
-        self.heartbeat()
-        self.repo.plans["free"] = self.repo.plans["free"].model_copy(
-            update={"tx_max_recording_seconds": 5}
-        )
-        archive = Archive()
-        with patch("services.prana_api.main.get_processor", return_value=Processor()), patch(
-            "services.prana_api.main.get_archive", return_value=archive
-        ):
-            accepted = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts",
-                data={"target_language": "vi"},
-                files={"audio": ("phone.wav", wav_bytes(5), "audio/wav")},
-                headers={"X-Request-ID": str(uuid.uuid4())},
-            )
-            rejected_id = str(uuid.uuid4())
-            rejected = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts",
-                data={"target_language": "vi"},
-                files={"audio": ("phone.wav", wav_bytes(5.1), "audio/wav")},
-                headers={"X-Request-ID": rejected_id},
-            )
-
-        self.assertEqual(accepted.status_code, 200, accepted.text)
-        self.assertEqual(rejected.status_code, 413, rejected.text)
-        self.assertEqual(rejected.json()["detail"]["code"], "TX_AUDIO_TOO_LONG")
-        self.assertEqual(rejected.json()["detail"]["max_seconds"], 5)
-        self.assertIsNone(self.tx_repo.get(rejected_id))
-        self.assertEqual(len(archive.audio), 1)
-
-    def test_tx_output_over_120_seconds_is_not_archived_or_queued(self):
-        class LongSynthesizer:
-            def synthesize_with_over(self, _text, _target_language):
-                return wav_bytes(120.01)
-
-        self.create_and_claim()
-        self.repo.update_station_desired_state(
-            self.identity.uid, self.station_id, {"running": True}
-        )
-        self.heartbeat()
-        archive = Archive()
-        request_id = str(uuid.uuid4())
-        with patch("services.prana_api.main.get_processor", return_value=Processor()), patch(
-            "services.prana_api.main.get_tx_synthesizer",
-            return_value=LongSynthesizer(),
-        ), patch("services.prana_api.main.get_archive", return_value=archive):
-            draft = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts",
-                data={"target_language": "vi"},
-                files={"audio": ("phone.wav", wav_bytes(), "audio/wav")},
-                headers={"X-Request-ID": request_id},
-            )
-            confirmed = self.client.post(
-                f"/v1/stations/{self.station_id}/tx/drafts/{request_id}/confirm",
-                json={"translation": draft.json()["translation"]},
-            )
-
-        self.assertEqual(confirmed.status_code, 422, confirmed.text)
-        self.assertEqual(confirmed.json()["detail"]["code"], "TX_OUTPUT_TOO_LONG")
-        self.assertEqual(self.tx_repo.get(request_id)["status"], "failed")
-        self.assertFalse(self.tx_repo.get(request_id)["output_available"])
-        self.assertFalse(any("/output/" in key for key in archive.audio))
-
-    def test_tx_create_idempotency_reuses_result_and_rejects_changed_audio(self):
-        self.create_and_claim()
-        self.repo.update_station_desired_state(
-            self.identity.uid, self.station_id, {"running": True}
-        )
-        self.heartbeat()
-        archive = Archive()
-        request_id = str(uuid.uuid4())
-        Processor.calls = 0
-        with patch("services.prana_api.main.get_processor", return_value=Processor()), patch(
-            "services.prana_api.main.get_archive", return_value=archive
-        ):
-            def create(audio_bytes):
-                return self.client.post(
-                    f"/v1/stations/{self.station_id}/tx/drafts",
-                    data={"target_language": "vi"},
-                    files={"audio": ("phone.wav", audio_bytes, "audio/wav")},
-                    headers={"X-Request-ID": request_id},
-                )
-
-            first = create(wav_bytes())
-            repeated = create(wav_bytes())
-            conflict = create(wav_bytes(1.1))
-
-        self.assertEqual(first.status_code, 200, first.text)
-        self.assertEqual(repeated.status_code, 200, repeated.text)
-        self.assertEqual(first.json()["id"], repeated.json()["id"])
-        self.assertEqual(first.json()["audio_filename"], repeated.json()["audio_filename"])
-        self.assertEqual(Processor.calls, 1)
-        self.assertEqual(conflict.status_code, 409, conflict.text)
-        self.assertEqual(conflict.json()["detail"]["code"], "IDEMPOTENCY_CONFLICT")
-        self.assertEqual(len(archive.audio), 1)
 
 
 if __name__ == "__main__":

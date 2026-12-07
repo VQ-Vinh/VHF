@@ -4,9 +4,7 @@ import 'console_palette.dart';
 
 /// Language picker drawn as console text with a chevron, not a form field.
 ///
-/// Shared by TRANSLATE TO on the RX strip and TRANSMIT IN on the TX dock, which
-/// used to be a DropdownButtonFormField and a hand-built PopupMenuButton that
-/// had to be kept looking alike by hand.
+/// Used by TRANSLATE TO on the RX strip in place of a DropdownButtonFormField.
 class ConsoleLanguageMenu extends StatelessWidget {
   const ConsoleLanguageMenu({
     super.key,

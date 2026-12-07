@@ -7,6 +7,9 @@ from prana_core.audio.exceptions import AudioDeviceNotFoundError
 from prana_windows.audio.wasapi import WASAPIBackend
 
 
+HOST_APIS = {10: "MME", 11: "Windows DirectSound", 12: "Windows WASAPI"}
+
+
 class _FakePyAudio:
     def __init__(self, devices: list[dict]) -> None:
         self._devices = devices
@@ -21,7 +24,7 @@ class _FakePyAudio:
         return self._devices[index]
 
     def get_host_api_info_by_index(self, index: int) -> dict:
-        return {"name": f"Host API {index}"}
+        return {"name": HOST_APIS.get(index, f"Host API {index}")}
 
     def terminate(self) -> None:
         self.terminated = True
@@ -32,6 +35,7 @@ def _device(
     name: str,
     inputs: int = 2,
     outputs: int = 0,
+    host_api: int = 0,
 ) -> dict:
     return {
         "index": index,
@@ -39,7 +43,7 @@ def _device(
         "maxInputChannels": inputs,
         "maxOutputChannels": outputs,
         "defaultSampleRate": 48000,
-        "hostApi": 0,
+        "hostApi": host_api,
     }
 
 
@@ -88,7 +92,7 @@ class WASAPILoopbackSelectionTests(unittest.TestCase):
             loopbacks = WASAPIBackend.list_loopback_devices()
 
         self.assertEqual(get_pa.call_count, 2)
-        self.assertEqual([item["index"] for item in all_devices], [0, 1, 2])
+        self.assertEqual([item["index"] for item in all_devices], [2])
         self.assertEqual([item["index"] for item in loopbacks], [0, 1])
         self.assertTrue(self.pa.terminated)
 
@@ -115,3 +119,31 @@ class WASAPILoopbackSelectionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WASAPIDeviceListTests(unittest.TestCase):
+    def test_inputs_are_listed_once_as_their_wasapi_copy(self) -> None:
+        usb = "Microphone (USB Audio Device)"
+        pa = _FakePyAudio(
+            [
+                _device(0, "Microsoft Sound Mapper - Input", host_api=10),
+                _device(1, usb, host_api=10),
+                _device(2, "Speakers (USB Audio Device)", 0, 2, host_api=10),
+                _device(3, usb, host_api=11),
+                _device(4, usb, host_api=12),
+                _device(5, "Speakers (USB Audio Device) [Loopback]", host_api=12),
+            ]
+        )
+        with patch.object(WASAPIBackend, "_new_pa", return_value=pa):
+            devices = WASAPIBackend.list_devices()
+
+        # The WASAPI input only: the loopback belongs to capture mode Loopback,
+        # and the MME output stays for TX.
+        self.assertEqual([item["index"] for item in devices], [2, 4])
+
+    def test_without_wasapi_inputs_nothing_is_hidden(self) -> None:
+        pa = _FakePyAudio([_device(0, "Mic", host_api=10), _device(1, "Mic", host_api=11)])
+        with patch.object(WASAPIBackend, "_new_pa", return_value=pa):
+            devices = WASAPIBackend.list_devices()
+
+        self.assertEqual([item["index"] for item in devices], [0, 1])
