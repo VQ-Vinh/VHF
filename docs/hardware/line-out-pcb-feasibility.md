@@ -137,6 +137,9 @@ Hệ quả cho thiết kế:
 không giữ dongle 5HV2 trong case. Còn phải chốt: loại đầu nối (mục 6.1) và cách thay dongle
 (mục 6.2).
 
+Bản vẽ PCB phương án B (KiCad, linh kiện 0805, chưa đặt board):
+[`hardware/vhf-rx-interface`](../../hardware/vhf-rx-interface/README.md).
+
 Chọn Pi 4 thay cho CM4: Station đã chạy thật trên Pi 4B, không cần carrier, có header 40 chân
 và lỗ ốc chuẩn HAT. Đổi lại phải xử lý hai điểm: lưu trữ trên thẻ microSD (dùng thẻ loại High
 Endurance hoặc boot từ SSD qua USB, vì Station ghi WAV/JSON liên tục) và việc UlmoOS hiện
@@ -172,6 +175,12 @@ chưa phải chứng nhận hàng hải (muối, rung), nên case vẫn nên đ�
 Đề xuất: **E1 cho bản đầu** (đổi ít nhất, vẫn kịp mốc), **E2 cho bản sau** khi đã có số đo mức
 tín hiệu thật. Với E1/E2, mức ra của PCB giao tiếp vẫn tính cho ngõ Mic của chip USB audio; với
 E3 thì tính cho ngõ AUX mức line.
+
+**Cập nhật 07/12:** đã chọn **E2** cho board v0.2 (`hardware/vhf-rx-interface/`). CM108B nằm
+trên PCB giao tiếp; board nối Pi 4 bằng một cáp USB-C sang USB-A, bỏ jack 3,5 mm và dongle.
+Ngõ MICIN của CM108B tự phân cực về VREF 1,75 V qua 10 kΩ, không có phân cực 4,5 V như ngõ
+Mic của dongle, nên mục 7.3 đổi thành: đo mức ghi qua CM108B trên board và chốt lại mức Mic
+Capture trên Pi. Mô phỏng cho E2 ở `hardware/vhf-rx-interface/sim/RESULTS.md`.
 
 ## 7. Việc cần làm trước khi vẽ
 
