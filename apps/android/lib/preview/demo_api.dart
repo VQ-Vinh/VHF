@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 import 'package:prana_mobile/data/network/prana_api.dart';
 import 'package:prana_mobile/domain/radio/results.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_draft.dart';
 import 'demo_store.dart';
 
 /// Implements, never constructs, PranaApi: no Dio or Firebase is initialized.
@@ -96,7 +95,6 @@ class DemoApi implements PranaApi {
     String? targetLanguage,
     String? captureMode,
     String? audioDeviceId,
-    String? txAudioDeviceId,
     bool refreshCapabilities = false,
     bool retry = false,
   }) async => store.setDesired(
@@ -105,7 +103,6 @@ class DemoApi implements PranaApi {
     targetLanguage: targetLanguage,
     captureMode: captureMode,
     audioDeviceId: audioDeviceId,
-    txAudioDeviceId: txAudioDeviceId,
     refreshCapabilities: refreshCapabilities,
     retry: retry,
   );
@@ -166,34 +163,6 @@ class DemoApi implements PranaApi {
       (store.results[stationId] ?? [])
           .where((r) => localDateKey(r.timestamp) == date)
           .toList();
-  @override
-  Future<List<StationHistoryDay>> txHistoryDays(
-    String stationId, {
-    required int timezoneOffsetMinutes,
-    String? timezone,
-  }) async => _days(
-    store.drafts.values
-        .where((d) => d.stationId == stationId && d.createdAt != null)
-        .map((d) => d.createdAt!),
-  );
-  @override
-  Future<List<TxDraft>> txHistoryDayJobs(
-    String stationId,
-    String date, {
-    required int timezoneOffsetMinutes,
-    String? timezone,
-  }) async =>
-      store.drafts.values
-          .where(
-            (d) =>
-                d.stationId == stationId &&
-                d.createdAt != null &&
-                localDateKey(d.createdAt!) == date,
-          )
-          .toList();
-  @override
-  Future<Uint8List> txHistoryAudio(String stationId, String jobId) async =>
-      Uint8List(0);
   @override
   Future<Uint8List> stationResultAudio(
     String stationId,

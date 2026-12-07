@@ -45,7 +45,6 @@ class FirestoreStationRepository implements StationRepository {
     String? targetLanguage,
     String? captureMode,
     String? audioDeviceId,
-    String? txAudioDeviceId,
     bool refreshCapabilities = false,
     bool retry = false,
   }) => api.setDesiredState(
@@ -54,7 +53,6 @@ class FirestoreStationRepository implements StationRepository {
     targetLanguage: targetLanguage,
     captureMode: captureMode,
     audioDeviceId: audioDeviceId,
-    txAudioDeviceId: txAudioDeviceId,
     refreshCapabilities: refreshCapabilities,
     retry: retry,
   );

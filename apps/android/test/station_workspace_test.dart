@@ -1,8 +1,6 @@
 import 'package:prana_mobile/l10n/app_localizations.dart';
 import 'package:prana_mobile/features/station/history/history_screen.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_phase.dart';
 import 'dart:async';
-import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -19,15 +17,12 @@ import 'package:prana_mobile/core/theme.dart';
 import 'package:prana_mobile/domain/station/station.dart';
 import 'package:prana_mobile/domain/radio/history_repository.dart';
 import 'package:prana_mobile/domain/radio/results.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_draft.dart';
 import 'package:prana_mobile/domain/radio/speech_engine.dart';
 import 'package:prana_mobile/domain/radio/source_audio_engine.dart';
 import 'package:prana_mobile/features/station/workspace/station_workspace_screen.dart';
 import 'package:prana_mobile/features/station/workspace/station_tab.dart';
 import 'package:prana_mobile/runtime/station/station_runtime_host.dart';
 import 'support/fake_station_repository.dart';
-import 'support/fake_tx_repository.dart';
-import 'support/test_recorder.dart';
 
 class _User extends Fake implements User {
   @override
@@ -62,7 +57,6 @@ class _History implements HistoryRepository {
   @override
   Future<List<StationHistoryDay>> days(
     String stationId, {
-    required bool tx,
     required int offset,
     String? timezone,
   }) async => [];
@@ -73,16 +67,6 @@ class _History implements HistoryRepository {
     required int offset,
     String? timezone,
   }) async => [];
-  @override
-  Future<List<TxDraft>> txJobs(
-    String stationId,
-    String date, {
-    required int offset,
-    String? timezone,
-  }) async => [];
-  @override
-  Future<Uint8List> txAudio(String stationId, String jobId) async =>
-      Uint8List(0);
 }
 
 void main() {
@@ -141,9 +125,6 @@ void main() {
           station,
           updates: projectionChanges.stream,
         );
-        final recorder = TestRecorder();
-        var recorderCreations = 0;
-        final txRepository = FakeTxRepository(processingDelay: Duration.zero);
         final speech = _Speech();
         final results = StreamController<List<TranslationResult>>.broadcast();
         final router = GoRouter(
@@ -174,10 +155,6 @@ void main() {
                 yield* authChanges.stream;
               }),
               stationRepositoryProvider.overrideWithValue(repository),
-              txRepositoryProvider.overrideWithValue(() => txRepository),
-              txRecorderProvider.overrideWithValue(
-                () => recorderCreations++ == 0 ? recorder : TestRecorder(),
-              ),
               accountProvider.overrideWith((ref) async => <String, dynamic>{}),
               apiHealthProvider.overrideWith((ref) => Stream.value(true)),
               stationClockProvider.overrideWith((ref) => Stream.value(now)),
@@ -208,6 +185,14 @@ void main() {
           tester.element(find.byType(StationWorkspaceScreen)),
         );
         final session = container.read(stationSessionProvider('s'));
+        bool sessionDisposed() {
+          try {
+            return !ChangeNotifier.debugAssertNotDisposed(session);
+          } on FlutterError {
+            return true;
+          }
+        }
+
         Future<void> settlePage() async {
           for (var i = 0; i < 4; i++) {
             await tester.pump(const Duration(milliseconds: 100));
@@ -290,12 +275,9 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         await openPage('history');
-        await tester.tap(find.text('TX'));
-        await settlePage();
         final historyState = tester.state<HistoryScreenState>(
           find.byType(HistoryScreen),
         );
-        expect(historyState.mode, HistoryMode.tx);
         await openPage('settings');
         await backPage();
         expect(
@@ -304,7 +286,6 @@ void main() {
         );
         await openPage('history');
         expect(tester.state(find.byType(HistoryScreen)), same(historyState));
-        expect(historyState.mode, HistoryMode.tx);
         await backPage();
         if (!running) {
           await openPage('settings');
@@ -324,73 +305,6 @@ void main() {
             'loopback',
           });
           await backPage();
-        }
-        if (running) {
-          session.tx.startRecording();
-          await tester.pump(const Duration(milliseconds: 200));
-          // Leaving Live ends the recording into review.
-          await tester.tap(onLive);
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(recorder.stops, 1);
-          expect(session.tx.state.phase, TxPhase.reviewReady);
-          expect(find.byKey(const ValueKey('tx-review-view')), findsNothing);
-          expect(txRepository.lastConfirmedTranslation, isNull);
-          await openPage('live');
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(find.byKey(const ValueKey('tx-review-view')), findsOneWidget);
-          await tester.enterText(
-            find.byKey(const ValueKey('tx-translation-editor')),
-            'Edited translation',
-          );
-          Navigator.of(
-            tester.element(find.byKey(const ValueKey('tx-review-view'))),
-          ).pop();
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          await openPage('settings');
-          await tester.pump(const Duration(milliseconds: 200));
-          await openPage('live');
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(find.byKey(const ValueKey('tx-review-view')), findsNothing);
-          await tester.tap(find.byKey(const ValueKey('tx-open-review')));
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(
-            tester
-                .widget<TextField>(
-                  find.byKey(const ValueKey('tx-translation-editor')),
-                )
-                .controller!
-                .text,
-            'Edited translation',
-          );
-          Navigator.of(
-            tester.element(find.byKey(const ValueKey('tx-review-view'))),
-          ).pop();
-          await tester.pump(const Duration(milliseconds: 400));
-          final confirming = session.tx.confirmTransmission(
-            'Edited translation',
-          );
-          await session.tx.confirmTransmission('Duplicate');
-          await tester.tap(onLive);
-          await tester.pump(const Duration(milliseconds: 100));
-          expect(session.tx.state.phase, TxPhase.processing);
-          await tester.pump(const Duration(milliseconds: 900));
-          expect(session.tx.state.phase, TxPhase.queued);
-          await tester.pump(const Duration(seconds: 1));
-          expect(session.tx.state.phase, TxPhase.transmitting);
-          await tester.pump(const Duration(seconds: 1));
-          await confirming;
-          expect(session.tx.state.phase, TxPhase.completed);
-          expect(txRepository.lastConfirmedTranslation, 'Edited translation');
         }
         if (!running && initialPage == 'live') {
           for (final size in [
@@ -438,7 +352,7 @@ void main() {
         expect(repository.watches, 1);
         expect(session.state.station?.sessionId, 'existing-session');
         expect(session.state.station?.desired.generation, 7);
-        expect(recorder.disposals, 0);
+        expect(sessionDisposed(), isFalse);
         expect(speech.spoken, ['New RX result']);
         tester.view.physicalSize = const Size(1024, 768);
         tester.platformDispatcher.textScaleFactorTestValue = 1;
@@ -461,7 +375,7 @@ void main() {
           find.byType(StationWorkspaceScreen, skipOffstage: false),
           findsNothing,
         );
-        expect(recorder.disposals, 0);
+        expect(sessionDisposed(), isFalse);
         results.add([
           TranslationResult(
             requestId: 'after-back',
@@ -491,7 +405,7 @@ void main() {
           expect(second.stationId, 'second-station');
           expect(second.uid, 'owner');
           expect(identical(second, session), false);
-          expect(recorder.disposals, 1);
+          expect(sessionDisposed(), isTrue);
           projectionChanges.add(null);
           for (var i = 0; i < 10; i++) {
             await tester.pump();
@@ -503,7 +417,7 @@ void main() {
           await tester.pump();
         }
         expect(container.read(activeSpeechStationProvider), isNull);
-        expect(recorder.disposals, 1);
+        expect(sessionDisposed(), isTrue);
         authChanges.add(null);
         for (var i = 0; i < 5; i++) {
           await tester.pump();

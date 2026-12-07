@@ -15,11 +15,6 @@ import 'package:prana_mobile/features/auth/sign_in_screen.dart';
 import 'package:prana_mobile/features/auth/verify_email_screen.dart';
 import 'package:prana_mobile/features/pairing/pairing_screen.dart';
 import 'package:prana_mobile/features/station/list/station_list_screen.dart';
-import 'package:prana_mobile/domain/radio/tx/tx_draft.dart';
-import 'package:prana_mobile/features/station/radio/presentation/widgets/tx/tx_review_card.dart';
-
-void _ignoreTranslation(String value) {}
-void _ignoreCancel() {}
 
 class _User extends Fake implements User {
   @override
@@ -75,25 +70,6 @@ void main() {
     ('pairing', PairingScreen(initialUri: Uri(path: '/pair'))),
     ('account', const AccountScreen()),
     ('stations', const StationListScreen()),
-    (
-      'review',
-      const Scaffold(
-        body: TxReviewCard(
-          draft: TxDraft(
-            id: 'draft',
-            stationId: 's',
-            duration: Duration(seconds: 120),
-            targetLanguage: 'vi',
-            transcript: 'A synthetic transcript with enough words to wrap.',
-            translation:
-                'A synthetic editable translation with enough words to wrap.',
-          ),
-          languageLabel: 'Vietnamese',
-          onTransmit: _ignoreTranslation,
-          onCancel: _ignoreCancel,
-        ),
-      ),
-    ),
   ]) {
     testWidgets('$name reflows across widths, languages, text and keyboard', (
       tester,

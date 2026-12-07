@@ -352,19 +352,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get audioSource => 'Nguồn thu';
 
   @override
-  String get txOutputDevice => 'Thiết bị phát (TX)';
-
-  @override
-  String get txOutputVia => 'Phát TX qua';
-
-  @override
-  String get txStartRequiredShort => 'HÃY START';
-
-  @override
-  String get txTranslationEditHint =>
-      'Chỉnh nội dung sẽ được phát trước khi gửi';
-
-  @override
   String get stationInformation => 'Thông tin Station';
 
   @override
@@ -410,40 +397,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get historySearch => 'Tìm nội dung hoặc bản dịch';
 
   @override
-  String get txHistoryEmpty => 'Chưa có lịch sử TX';
-
-  @override
-  String get txHistoryEmptyBody =>
-      'Các lượt TX đã xác nhận sẽ xuất hiện tại đây.';
-
-  @override
-  String get txHistoryEdited => 'Đã chỉnh sửa';
-
-  @override
-  String txHistoryAttempt(Object attempt) {
-    return 'Lần gửi $attempt';
-  }
-
-  @override
   String get playAudio => 'Phát âm thanh';
-
-  @override
-  String get txStatusSynthesizing => 'Đang tạo audio';
-
-  @override
-  String get txStatusQueued => 'Đang chờ';
-
-  @override
-  String get txStatusClaimed => 'Đã nhận';
-
-  @override
-  String get txStatusTransmitting => 'Đang phát';
-
-  @override
-  String get txStatusCompleted => 'Hoàn tất';
-
-  @override
-  String get txStatusFailed => 'Thất bại';
 
   @override
   String get forgotPassword => 'Quên mật khẩu';
@@ -564,153 +518,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không thể phát giọng nói. Hãy kiểm tra công cụ Text-to-Speech của điện thoại.';
 
   @override
-  String get txTitle => 'Phát bản dịch qua VHF';
-
-  @override
-  String get txSubtitle =>
-      'Giữ PTT để nói, sau đó xem lại bản dịch trước khi phát.';
-
-  @override
-  String get txHoldToTalk => 'GIỮ ĐỂ NÓI';
-
-  @override
-  String get txReleaseToStop => 'THẢ ĐỂ DỪNG';
-
-  @override
-  String get txTransmitIn => 'Phát bằng';
-
-  @override
-  String get txReviewShort => 'XEM LẠI';
-
-  @override
-  String get txDoneShort => 'HOÀN TẤT';
-
-  @override
-  String get txProcessingShort => 'ĐANG DỊCH';
-
-  @override
-  String get txQueuedShort => 'ĐANG CHỜ';
-
-  @override
-  String get txTransmittingShort => 'ĐANG PHÁT';
-
-  @override
-  String get txRecording => 'Đang thu giọng nói';
-
-  @override
-  String get txPttHint => 'Giữ nút trong khi nói. Nhả nút để tạo bản dịch.';
-
-  @override
-  String txMaxDuration(Object seconds) {
-    return 'Tối đa $seconds giây mỗi lần.';
-  }
-
-  @override
-  String get txProcessing => 'Đang tạo bản dịch';
-
-  @override
-  String get txProcessingBody =>
-      'PRANA đang nhận dạng, dịch và chuẩn bị giọng phát mẫu.';
-
-  @override
-  String get txReviewTitle => 'Kiểm tra trước khi phát';
-
-  @override
-  String get txTranscript => 'Nội dung đã nhận dạng';
-
-  @override
-  String get txTranslation => 'Bản dịch sẽ phát';
-
-  @override
-  String get txTransmit => 'Phát qua VHF';
-
-  @override
-  String get txCancel => 'Hủy bản nháp';
-
-  @override
-  String get txQueued => 'Đang chờ Station';
-
-  @override
-  String get txQueuedBody => 'Bản dịch đã sẵn sàng và đang chờ lượt phát.';
-
-  @override
-  String get txTransmitting => 'Station đang phát';
-
-  @override
-  String get txTransmittingBody =>
-      'RX tạm dừng trong khi tín hiệu TX được phát.';
-
-  @override
-  String get txCompleted => 'Đã phát xong';
-
-  @override
-  String get txCompletedBody => 'Station đã nhả PTT và quay lại chế độ RX.';
-
-  @override
-  String get txNewMessage => 'Tạo bản phát mới';
-
-  @override
-  String get txStationOffline => 'Station đang offline. Không thể bắt đầu TX.';
-
-  @override
-  String get txStationOfflineDuringTx =>
-      'Mất kết nối với Station khi đang phát. Kết quả TX chưa được xác nhận.';
-
-  @override
-  String get txPttUnavailable =>
-      'Không thể điều khiển PTT. Hãy kiểm tra GPIO hoặc cấu hình Station.';
-
-  @override
-  String get txRetryWaitingStation =>
-      'Chờ Station online và xác nhận job thất bại trước khi thử lại.';
-
-  @override
-  String get txRecordingShort => 'ĐANG THU';
-
-  @override
-  String get txReleaseHint => 'Thả để kết thúc';
-
-  @override
-  String get txStationBusy => 'Station đang được một thiết bị khác sử dụng.';
-
-  @override
-  String get txChannelBusy => 'Kênh VHF đang bận. Bản phát đã được hủy.';
-
-  @override
-  String get txExpired => 'Phiên TX đã hết hạn. Vui lòng thu lại.';
-
-  @override
-  String get txProcessingFailed => 'Không thể tạo bản dịch. Vui lòng thử lại.';
-
-  @override
-  String get txAudioTooLong =>
-      'Bản thu vượt quá thời lượng cho phép. Vui lòng thu lại.';
-
-  @override
-  String get txOutputTooLong =>
-      'Audio sau khi dịch vượt quá 120 giây. Hãy rút gọn nội dung rồi thử lại.';
-
-  @override
-  String get txSynthesisTimeout =>
-      'Quá thời gian tạo audio TX. Job đã dừng an toàn; hãy thử lại thủ công.';
-
-  @override
-  String get txPlaybackTimeout =>
-      'Quá thời gian phát TX. PTT đã được nhả an toàn; hãy kiểm tra Station.';
-
-  @override
-  String get txTransmissionFailed => 'Station không thể phát bản dịch.';
-
-  @override
-  String get txDiscardTitle => 'Hủy bản TX hiện tại?';
-
-  @override
-  String get txDiscardBody => 'Bản thu hoặc bản dịch chưa phát sẽ bị xóa.';
-
-  @override
-  String get txDiscard => 'Hủy và rời đi';
-
-  @override
   String get countryLanguageUnavailable =>
       'Hiện chỉ có giao diện tiếng Anh cho quốc gia này.';
 
@@ -781,18 +588,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorSegmentFailed => 'Không dịch được đoạn này.';
-
-  @override
-  String get txStatusProcessing => 'Đang xử lý';
-
-  @override
-  String get txStatusReviewReady => 'Chờ xác nhận';
-
-  @override
-  String get txStatusCancelled => 'Đã hủy';
-
-  @override
-  String get txStatusUnknown => 'Không xác định';
 
   @override
   String get loadFailedTitle => 'Không tải được dữ liệu';

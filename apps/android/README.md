@@ -169,7 +169,7 @@ flutter test --device-id <emulator-id>
 
 ## Station Workspace
 
-Station list opens Live VHF. History and Settings are secondary pages reached from Live, inside the retained workspace. Only Live sends START/STOP. Phone TX and Auto Audio belong to the app session, so moving between pages does not restart remote RX or dispose TX. Settings holds the VHF Device only. Old `/control` and `/dashboard` links land on Live.
+Station list opens Live VHF. History and Settings are secondary pages reached from Live, inside the retained workspace. Only Live sends START/STOP; the API READY/OFFLINE status and UTC clock sit in the Live header. Auto Audio belongs to the app session, so moving between pages does not restart remote RX. The app is receive-only: TX (hold-to-talk) was removed because maritime law forbids interfering with the radio's transmit circuit. History shows RX only. Settings holds the VHF Device only. Old `/control` and `/dashboard` links land on Live.
 
 See [Android architecture, per-file migration and verification](../../docs/architecture/android-workspace-migration.md).
 
@@ -190,7 +190,7 @@ và code generation phát hiện lỗi tên message/placeholder.
 Account cung cấp EN trước, sau đó ngôn ngữ Country nếu đã hỗ trợ (hiện VN → VI).
 Country khác chỉ có EN; trước khi Country được tải và tại đăng nhập, mọi locale
 đóng gói đều có thể chọn. Đổi Country giữ locale hợp lệ, nếu không thì chọn ngôn ngữ
-Country hoặc EN. Chỉ lưu locale trên điện thoại; không đổi API hay ngôn ngữ RX/TX.
+Country hoặc EN. Chỉ lưu locale trên điện thoại; không đổi API hay ngôn ngữ RX.
 Bộ chọn căn phải, reflow khi không đủ chỗ, giữ vùng bấm tối thiểu 48 logical pixels.
 
 Account & Plan có công tắc Chế độ tối/Dark mode. Lựa chọn được lưu cục bộ,

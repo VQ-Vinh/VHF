@@ -32,7 +32,6 @@ class FakeStationRepository implements StationRepository {
     String? targetLanguage,
     String? captureMode,
     String? audioDeviceId,
-    String? txAudioDeviceId,
     bool refreshCapabilities = false,
     bool retry = false,
   }) async {
