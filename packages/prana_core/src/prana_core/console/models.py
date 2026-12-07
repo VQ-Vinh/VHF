@@ -11,8 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-# Matches the Android client and Web Admin. The API's TX preconditions use 20s
-# on purpose; see docs/architecture/operator-console.md.
+# Matches the Android client and Web Admin.
 STATION_ONLINE_SECONDS = 15
 
 
@@ -34,7 +33,6 @@ class DesiredState:
     target_language: str = "en"
     capture_mode: str = "device"
     audio_device_id: str = ""
-    tx_audio_device_id: str = ""
     timezone: str = ""
     capability_refresh_generation: int = 0
     retry_generation: int = 0
@@ -48,7 +46,6 @@ class DesiredState:
             target_language=str(data.get("target_language") or "en"),
             capture_mode=str(data.get("capture_mode") or "device"),
             audio_device_id=str(data.get("audio_device_id") or ""),
-            tx_audio_device_id=str(data.get("tx_audio_device_id") or ""),
             timezone=str(data.get("timezone") or ""),
             capability_refresh_generation=int(
                 data.get("capability_refresh_generation") or 0
@@ -105,13 +102,6 @@ class StationCapabilities:
     def devices_for(self, mode: str) -> tuple[StationAudioDevice, ...]:
         return tuple(device for device in self.audio_devices if device.mode == mode)
 
-    def output_devices(self) -> tuple[StationAudioDevice, ...]:
-        return tuple(
-            device
-            for device in self.audio_devices
-            if device.mode == "device" and device.output_channels > 0
-        )
-
 
 @dataclass(frozen=True)
 class ControlLease:
@@ -167,11 +157,6 @@ class StationSummary:
     active_capture_mode: str = "device"
     active_audio_device_id: str = ""
     last_error: str | None = None
-    tx_state: str = "idle"
-    tx_job_id: str = ""
-    ptt_mode: str = "manual"
-    ptt_ready: bool = True
-    ptt_error: str | None = None
     control_lease: ControlLease | None = None
 
     @classmethod
@@ -196,11 +181,6 @@ class StationSummary:
             active_capture_mode=str(data.get("active_capture_mode") or "device"),
             active_audio_device_id=str(data.get("active_audio_device_id") or ""),
             last_error=data.get("last_error"),
-            tx_state=str(data.get("tx_state") or "idle"),
-            tx_job_id=str(data.get("tx_job_id") or ""),
-            ptt_mode=str(data.get("ptt_mode") or "manual"),
-            ptt_ready=bool(data.get("ptt_ready", True)),
-            ptt_error=data.get("ptt_error"),
             control_lease=ControlLease.from_wire(data.get("control_lease")),
         )
 

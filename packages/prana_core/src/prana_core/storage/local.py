@@ -23,11 +23,9 @@ class LocalStorage:
         storage_root = self._audio_dir.parents[1]
         self._legacy_audio_dir = storage_root / "audio"
         self._legacy_result_dir = storage_root / "results"
-        self._tx_dirs = (
-            Path(config.tx_source_dir),
-            Path(config.tx_output_dir),
-            Path(config.tx_result_dir),
-        )
+        # shortcut: TX was removed, but Stations that transmitted before still
+        # hold VHF_Storage/TX; keep sweeping it until retention empties it.
+        self._legacy_tx_dir = storage_root / "TX"
         self._tz_name: str | None = None
         self._tz: ZoneInfo | None = None
         self._ensure_dirs()
@@ -63,8 +61,6 @@ class LocalStorage:
     def _ensure_dirs(self) -> None:
         self._audio_dir.mkdir(parents=True, exist_ok=True)
         self._result_dir.mkdir(parents=True, exist_ok=True)
-        for directory in self._tx_dirs:
-            directory.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def _date_subdir(now: datetime) -> str:
@@ -149,8 +145,8 @@ class LocalStorage:
         threshold_ts = time.time() - (max_days * 86400)
         count = 0
 
-        roots = (self._audio_dir, self._result_dir, *self._tx_dirs)
-        for path in [item for root in roots for item in root.rglob("*")]:
+        roots = (self._audio_dir, self._result_dir, self._legacy_tx_dir)
+        for path in [item for root in roots if root.is_dir() for item in root.rglob("*")]:
             if not path.is_file():
                 continue
             try:

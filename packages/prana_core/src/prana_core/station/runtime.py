@@ -1,7 +1,7 @@
 """Station RX runtime: apply Cloud desired state and report observed state.
 
 The runtime polls desired state, drives the RX pipeline, publishes audio
-capabilities and sends heartbeats. TX lives in ``station.tx_worker``.
+capabilities and sends heartbeats. The Station is receive-only.
 """
 
 from __future__ import annotations
@@ -21,8 +21,6 @@ from prana_core.config.schema import AppConfig
 from prana_core.pipeline.orchestrator import PipelineOrchestrator, PipelineState
 from prana_core.station.client import StationApiClient
 from prana_core.station.label import print_ascii_qr
-from prana_core.station.ptt import NullPttController, PttController
-from prana_core.station.tx_worker import TxWorker
 
 logger = get_logger(__name__)
 
@@ -56,13 +54,11 @@ class StationRuntime:
         config: AppConfig,
         client: StationApiClient,
         audio_backend_factory: Callable[[], AudioBackend],
-        ptt_controller: PttController | None = None,
     ):
         self.config = config
         self.client = client
         self.orchestrator = PipelineOrchestrator(config, client, audio_backend_factory)
         self._audio_backend_factory = audio_backend_factory
-        self._ptt_controller = ptt_controller or NullPttController()
         self._pairing_expires_at = 0.0
         self._provisioning_notice_shown = False
         self._device_indices: dict[str, int] = {}
@@ -70,15 +66,6 @@ class StationRuntime:
         self._capability_hash = ""
         self._published_capability_hash = ""
         self._next_capability_scan = 0.0
-        self._tx = TxWorker(
-            config,
-            client,
-            self.orchestrator,
-            audio_backend_factory,
-            self._ptt_controller,
-            device_indices=lambda: self._device_indices,
-            on_rx_broken=self._allow_rx_restart,
-        )
 
     # ── Capabilities ────────────────────────────────────────────────
     def _scan_capabilities(self, force: bool = False) -> None:
@@ -228,13 +215,10 @@ class StationRuntime:
 
     def _apply_running(self, desired: dict, generation: int, retry_generation: int) -> None:
         should_run = bool(desired.get("running"))
-        self._tx.desired_running = should_run
-        self._tx.device_id = str(desired.get("tx_audio_device_id", ""))
         start_attempt = (generation, retry_generation)
         state = self.orchestrator.state
         if (
             should_run
-            and not self._tx.active
             and state in {PipelineState.IDLE, PipelineState.ERROR}
             and self._last_start_attempt != start_attempt
         ):
@@ -263,9 +247,6 @@ class StationRuntime:
             status = self.orchestrator.get_status()
             self._command_failed_generation = generation
             self._command_error = str(status.get("startup_error") or "STATION_RX_START_FAILED")
-
-    def _allow_rx_restart(self) -> None:
-        self._last_start_attempt = None
 
     # ── Heartbeat ───────────────────────────────────────────────────
     def _active_audio_device_id(self) -> str:
@@ -296,7 +277,6 @@ class StationRuntime:
             "retrying": bool(status.get("retrying")),
             "retry_code": status.get("retry_code"),
             "retry_attempt": int(status.get("retry_attempt", 0)),
-            **self._tx.heartbeat_fields(),
             "active_timezone": self.config.storage.local.timezone,
         }
 
@@ -333,11 +313,6 @@ class StationRuntime:
         def request_shutdown(signum, _frame) -> None:
             logger.info("Station shutdown requested", extra={"signal": signum})
             shutdown_requested.set()
-            self._tx.stop_event.set()
-            try:
-                self._ptt_controller.release()
-            except Exception:
-                logger.exception("Failed to release PTT during signal handling")
 
         if threading.current_thread() is threading.main_thread():
             for signum in (signal.SIGINT, signal.SIGTERM):
@@ -345,8 +320,6 @@ class StationRuntime:
                 signal.signal(signum, request_shutdown)
         next_poll = 0.0
         next_heartbeat = 0.0
-        tx_thread = threading.Thread(target=self._tx.run, name="station-tx", daemon=True)
-        tx_thread.start()
         try:
             try:
                 self._scan_capabilities(force=True)
@@ -363,9 +336,6 @@ class StationRuntime:
                 self._refresh_capabilities()
                 time.sleep(0.2)
         finally:
-            self._tx.stop_event.set()
-            tx_thread.join(timeout=5)
             self.orchestrator.shutdown()
-            self._ptt_controller.close()
             for signum, handler in previous_handlers.items():
                 signal.signal(signum, handler)
