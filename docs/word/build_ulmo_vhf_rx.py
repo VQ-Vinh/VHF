@@ -210,8 +210,7 @@ ABBR = [
     ("JSON", "JavaScript Object Notation", "Định dạng dữ liệu cấu trúc khóa-giá trị"),
     ("PCM", "Pulse-Code Modulation", "Âm thanh số chưa nén, ở đây là mẫu 16 bit"),
     ("Pi 4", "Raspberry Pi 4 Model B", "Máy tính nhúng chạy UlmoOS và PRANA Station"),
-    ("PTT", "Push-To-Talk", "Nút/tín hiệu bấm để phát trên máy VHF"),
-    ("RX / TX", "Receive / Transmit", "Chiều thu / chiều phát"),
+    ("RX", "Receive", "Chiều thu; chiều phát (TX) đã gỡ khỏi sản phẩm"),
     ("UAC", "USB Audio Class", "Lớp thiết bị âm thanh USB, Linux có sẵn driver"),
     ("USB", "Universal Serial Bus", "Bus nối SoundCard với Pi 4"),
     ("VAD", "Voice Activity Detection", "Nhận biết đoạn có tiếng nói để cắt câu"),
@@ -237,8 +236,8 @@ SUMMARY = (
     "để cắt câu, lưu mỗi câu thành một file WAV, ký yêu cầu bằng Ed25519 và gửi qua HTTPS. Kết quả trả về là bản tin "
     "JSON gồm ngôn ngữ phát hiện được, lời nói đã chép, bản dịch và độ tin cậy; WAV và JSON được giữ trên thẻ nhớ "
     "14 ngày. Thử trên Pi cho thấy thu bằng arecord giữ đủ 15 giây âm thanh, trong khi PortAudio chỉ giữ được "
-    "khoảng 4,7 giây, nên Station chỉ dùng arecord. Báo cáo chưa gồm chiều phát (TX/PTT) vì việc can thiệp vào mạch "
-    "trong máy VHF chưa rõ về giấy phép; phần này nằm ở mục hạn chế và hướng phát triển."
+    "khoảng 4,7 giây, nên Station chỉ dùng arecord. Chiều phát (TX) đã được gỡ khỏi sản phẩm vì luật "
+    "hàng hải không cho phép can thiệp vào mạch phát của máy VHF."
 )
 sp = els[25]
 for r in list(sp.iter(qn("w:r")))[1:]:
@@ -306,8 +305,8 @@ add(bullet("**Phạm vi đầu ra:** bản tin JSON kết quả RX (ngôn ngữ,
 add(bullet("**Khả năng đáp ứng yêu cầu hệ thống:** chạy như một dịch vụ systemd trên UlmoOS, tự khởi động cùng "
            "máy, không cần màn hình hay bàn phím; mỗi Station có khoá Ed25519 riêng nên API biết chính xác bản tin "
            "đến từ thiết bị nào."))
-add(bullet("**Ngoài phạm vi:** chiều phát TX và điều khiển PTT. Mã nguồn đã có (GPIO17, mức cao là phát) nhưng "
-           "chưa đưa vào báo cáo này vì việc can thiệp mạch trong máy VHF chưa rõ về giấy phép."))
+add(bullet("**Đã gỡ khỏi sản phẩm:** chiều phát TX. Luật hàng hải không cho phép can thiệp vào mạch phát "
+           "của máy VHF, nên mã nguồn phát và điều khiển chân phát đã bị xoá; Station không dùng GPIO."))
 
 # Chương 2
 add(h1("CHƯƠNG 2. THIẾT KẾ KẾT NỐI, GIAO THỨC VÀ DỮ LIỆU"))
@@ -493,9 +492,7 @@ add(bullet("[ ] Chưa đủ BOM, Schematic, Pinout và Datasheet: đang đi lạ
 add(bullet("[ ] Chưa chạy các mục 5–8 của Bảng 4.1."))
 add(bullet("**Hạn chế & hướng phát triển:**"))
 for t in [
-    "Chưa có chiều phát TX/PTT, chờ làm rõ giấy phép can thiệp mạch máy VHF.",
-    "Cấu hình Linux mặc định đang để `[ptt].enabled = true` trên GPIO17, trùng chân với tời của UlmoOS; khi chỉ dùng RX nên đặt `false`.",
-    "Chưa nhận biết kênh bận (channel-busy).",
+    "Chiều phát TX đã gỡ khỏi sản phẩm vì luật hàng hải không cho can thiệp mạch phát của máy VHF.",
     "Cần Internet: mất mạng thì Station vẫn thu và lưu WAV nhưng không có lời chép, bản dịch.",
     "UlmoOS chưa có stage `05-prana` trong pi-gen; hiện cài bằng gói .deb. Dashboard ulmo-core chưa hiện trạng thái VHF.",
     "Việc tiếp theo (11–14/12): đưa dữ liệu ra ngoài qua dây USB 2.0 để hệ thống UlmoOS dùng trực tiếp, không phải đi qua Cloud.",
@@ -522,7 +519,7 @@ for t in [
 # Phụ lục
 add(h1("PHỤ LỤC"))
 add(h2("Phụ lục A. Cấu trúc bản tin / Cấu hình chi tiết"))
-add(para("Heartbeat Station gửi mỗi 5 giây (bỏ các trường TX):", keep=True))
+add(para("Heartbeat Station gửi mỗi 5 giây:", keep=True))
 ext(code('''
 {
   "capture_state": "listening",

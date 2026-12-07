@@ -82,16 +82,6 @@ sudo alsactl store 3
 
 Dùng `amixer -c <card>` nếu USB-SC không còn là card 3.
 
-## TX dịch được nhưng không phát
-
-- Station phải online và đã START.
-- Kiểm tra `TX OUTPUT` có output channel.
-- Trên Pi có GPIO PTT, xác nhận `ptt_ready=true`; không fallback sang phát không
-  PTT khi GPIO được cấu hình nhưng lỗi.
-- Kiểm tra job đang ở `synthesizing`, `queued`, `transmitting` hay `failed`.
-- Job lỗi không tự replay; retry thủ công sau khi sửa Station/output.
-- Dùng tải giả hoặc LED để kiểm tra GPIO17 và watchdog trước khi nối mạch VHF.
-
 ## Android không nhận Hot Reload
 
 Trong terminal `flutter run`, nhấn `r`. Dùng Hot Restart (`R`) hoặc chạy lại App

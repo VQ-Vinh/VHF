@@ -13,7 +13,9 @@ hệ điều hành (gói, service, file, phần cứng, mạng) và đề xuất
 ## 1. Station là gì trên hệ điều hành
 
 PRANA Station là một tiến trình headless: thu audio VHF từ USB SoundCard, gửi
-segment đã ký lên PRANA API, nhận job TX và điều khiển PTT. Nó không có UI trên
+segment đã ký lên PRANA API và nhận lệnh START/STOP. Station chỉ thu: TX đã được
+gỡ khỏi sản phẩm vì luật hàng hải không cho can thiệp mạch phát của máy VHF, nên
+Station không dùng GPIO nào và không nối vào mạch PTT. Nó không có UI trên
 máy; người dùng điều khiển bằng app PRANA ELEX qua Cloud.
 
 ### Gói `.deb`
@@ -30,7 +32,7 @@ Bookworm và đính kèm GitHub Release (kèm file `.sha256`). Nguồn đóng g�
 | `/lib/systemd/system/prana-station.service` | Unit systemd |
 
 Phụ thuộc (`debian/control.in`): `libasound2`, `libportaudio2`, `libsndfile1`,
-`liblgpio1`, `alsa-utils` (`arecord` là bắt buộc). Bundle link với glibc của
+`alsa-utils` (`arecord` là bắt buộc). Bundle link với glibc của
 Bookworm nên chạy trên Bookworm trở lên, **chỉ arm64**.
 
 `postinst` tạo user/group hệ thống `prana-elex`, thư mục `/var/lib/prana-elex`
@@ -151,20 +153,7 @@ chắc chắn có mạng, còn provision cần gọi PRANA API.
 - UlmoOS tự đăng nhập phiên kiosk X11 của user `user`. **Cần kiểm tra** trên board
   thật rằng phiên đó không giữ USB SoundCard; nếu có, `arecord` sẽ báo bận.
 
-### PTT (GPIO)
-
-- Mặc định gói: PTT **bật**, BCM **GPIO17**, active-high (`[ptt]` trong
-  [`apps/linux/config/default.toml`](../../apps/linux/config/default.toml)).
-  Thứ tự TX: dừng RX, kích PTT, chờ 400 ms, phát, giữ 300 ms, nhả; watchdog 122 s.
-- UlmoOS đã dùng GPIO4/5 (UART3), I²C và SPI; các chân đó không trùng GPIO17.
-  Nhưng kế hoạch add-on của UlmoOS (`docs/04-KE-HOACH-MO-RONG.md` §3.2) có ví dụ
-  `winch` với `backend = "gpio"`, `pin = 17`. **Hai bên không được dùng chung
-  chân**: chốt với đội phần cứng trước khi đi dây.
-- Nếu GPIO không khởi tạo được, Station vẫn chạy RX và heartbeat nhưng báo
-  `ptt_ready=false` và không nhận job TX. Nó không bao giờ phát mà không có PTT.
-- Kiểm tra thời gian PTT bằng LED hoặc tải giả trước khi nối mạch PTT của máy VHF.
-
-### Đổi config (chân PTT, API URL…)
+### Đổi config (API URL…)
 
 Config mặc định nằm trong bundle; đừng sửa trong `/opt`. Đặt một bản riêng
 (chép từ `apps/linux/config/default.toml` rồi sửa) và trỏ service tới nó bằng
@@ -193,7 +182,7 @@ Lệnh provision ở mục 3 khi đó cũng phải thêm `--config /etc/prana-el
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `/var/lib/prana-elex/.config/prana-elex/auth.json` | Danh tính Station (0600; dùng keyring nếu có) |
-| `/var/lib/prana-elex/VHF_Storage/` | WAV + kết quả RX/TX theo ngày, tự xoá sau 14 ngày |
+| `/var/lib/prana-elex/VHF_Storage/` | WAV + kết quả RX theo ngày, tự xoá sau 14 ngày |
 | `/var/lib/prana-elex/label/` | Nhãn QR kích hoạt (giữ kín tới khi bàn giao) |
 
 Không đưa `/var/lib/prana-elex` vào bất kỳ bản sao lưu/nhân bản image nào.
@@ -206,13 +195,10 @@ journalctl -u prana-station -f
 arecord -l
 ```
 
-Trong app, Station phải hiện online, đúng thiết bị RX/TX, và `ptt_ready=true` nếu
-dùng GPIO. Lỗi thường gặp: [Troubleshooting](../troubleshooting.md). Cài đặt và
+Trong app, Station phải hiện online và đúng thiết bị thu. Lỗi thường gặp: [Troubleshooting](../troubleshooting.md). Cài đặt và
 vận hành Station nói chung: [Getting Started](../getting-started.md#raspberry-pi-station).
 
 ## 8. Việc còn mở
 
 - Stage `05-prana` chưa có trong `companion_os`; cần build image và test trên CM4.
 - Dashboard ulmo-core chưa hiển thị trạng thái VHF/PRANA.
-- Chân PTT cho T5 USV cần chốt với kế hoạch add-on GPIO của UlmoOS.
-- Hệ thống chưa có channel-busy sensing.
