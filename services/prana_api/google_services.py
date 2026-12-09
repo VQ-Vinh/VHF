@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import re
 import time
 from dataclasses import dataclass
@@ -77,7 +76,10 @@ translation in exactly that language; never choose an alternative output languag
 If the detected language already matches the required output language, copy the
 restored transcript into translation without translating it to another language.
 Return only JSON with detected_language, transcript_raw, transcript_restored,
-translation. If there is no speech, return an error field.
+translation, confidence. If there is no speech, return an error field.
+confidence is how sure you are the transcript matches what was said, from 0.0
+to 1.0: near 1.0 for clear speech, low when static, clipping or overlapping
+calls forced guesses or [UNCERTAIN]/[INAUDIBLE] markers.
 """
 
 
@@ -110,7 +112,7 @@ class GeminiProcessor:
         self.client = genai.Client(
             vertexai=True,
             project=settings.google_cloud_project,
-            location=settings.google_cloud_location,
+            location=settings.gemini_location,
         )
 
     def process(
@@ -135,8 +137,9 @@ class GeminiProcessor:
                         f"({target_language})"
                     )
                 ),
-                temperature=0.1,
-                max_output_tokens=2048,
+                # Gemini 3+ ignores temperature; thinking tokens share this budget.
+                thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
+                max_output_tokens=4096,
                 response_mime_type="application/json",
                 response_schema={
                     "type": "OBJECT",
@@ -146,9 +149,9 @@ class GeminiProcessor:
                         "transcript_restored": {"type": "STRING"},
                         "translation": {"type": "STRING"},
                         "error": {"type": "STRING", "nullable": True},
+                        "confidence": {"type": "NUMBER"},
                     },
                 },
-                response_logprobs=True,
             ),
         )
         latency_ms = (time.perf_counter() - started) * 1000
@@ -156,9 +159,11 @@ class GeminiProcessor:
             json.loads(response.text),
             target_language,
         )
-        candidate = response.candidates[0] if response.candidates else None
-        avg_logprobs = getattr(candidate, "avg_logprobs", None)
-        confidence = math.exp(avg_logprobs) if avg_logprobs is not None and avg_logprobs <= 0 else 0.0
+        # Self-rated by the model: Gemini 3+ returns no logprobs. Clients read 0 as "no score".
+        try:
+            confidence = min(max(float(data.get("confidence") or 0.0), 0.0), 1.0)
+        except (TypeError, ValueError):
+            confidence = 0.0
         usage = getattr(response, "usage_metadata", None)
         metrics = {
             "model": self.settings.gemini_model,

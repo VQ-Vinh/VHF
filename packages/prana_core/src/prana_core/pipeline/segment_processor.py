@@ -380,7 +380,7 @@ class SegmentProcessor:
         separator = "-" * 60
         lines = [f"\n{separator}"]
         lines.append(f"  [#{result.sequence}] {result.timestamp.strftime('%H:%M:%S')}")
-        lines.append(f"  LANG: {result.detected_language.upper() or '?'}  |  CONF: {result.confidence:.0%}")
+        lines.append(f"  LANG: {result.detected_language.upper() or '?'}  |  CONF: {f'{result.confidence:.0%}' if result.confidence > 0 else '-'}")
         if result.transcript_restored:
             lines.append(f"  TXT:  {result.transcript_restored}")
         if result.translation:

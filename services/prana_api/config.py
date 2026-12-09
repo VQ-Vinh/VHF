@@ -10,7 +10,6 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     google_cloud_project: str = ""
-    google_cloud_location: str = "us-central1"
     firebase_project_id: str = ""
     firebase_web_api_key: str = ""
     google_desktop_oauth_client_id: str = ""
@@ -18,7 +17,9 @@ class Settings(BaseSettings):
     google_auth_instance_requests_per_minute: int = 60
     google_auth_global_requests_per_minute: int = 300
     storage_bucket: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.8-flash"
+    # Gemini 3.7+/3.8 Flash are served from "global", not a single region.
+    gemini_location: str = "global"
     max_audio_bytes: int = 10 * 1024 * 1024
     max_audio_seconds: int = 120
     signature_clock_skew_seconds: int = 300

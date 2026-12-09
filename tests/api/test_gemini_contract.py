@@ -9,7 +9,6 @@ process() through a stub client to cover the parsing it does on the way out.
 from __future__ import annotations
 
 import json
-import math
 import unittest
 from types import SimpleNamespace
 
@@ -31,19 +30,16 @@ class GenaiSurfaceTests(unittest.TestCase):
         self.assertEqual(part.inline_data.mime_type, "audio/wav")
 
     def test_the_generation_config_keeps_every_option_the_processor_sets(self) -> None:
-        # response_logprobs is the fragile one: confidence is derived from the
-        # avg_logprobs it turns on, and a silent drop would pin confidence to 0.
         config = types.GenerateContentConfig(
             system_instruction="x",
-            temperature=0.1,
-            max_output_tokens=2048,
+            thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
+            max_output_tokens=4096,
             response_mime_type="application/json",
             response_schema={"type": "OBJECT", "properties": {}},
-            response_logprobs=True,
         )
-        self.assertTrue(config.response_logprobs)
+        self.assertEqual(config.thinking_config.thinking_level, types.ThinkingLevel.LOW)
         self.assertEqual(config.response_mime_type, "application/json")
-        self.assertEqual(config.max_output_tokens, 2048)
+        self.assertEqual(config.max_output_tokens, 4096)
 
 
 class _StubModels:
@@ -68,10 +64,10 @@ class GeminiProcessorResponseTests(unittest.TestCase):
         return processor
 
     @staticmethod
-    def _response(payload: dict, avg_logprobs: float | None):
+    def _response(payload: dict):
         return SimpleNamespace(
             text=json.dumps(payload),
-            candidates=[SimpleNamespace(avg_logprobs=avg_logprobs)],
+            candidates=[SimpleNamespace(avg_logprobs=None)],
             usage_metadata=SimpleNamespace(
                 prompt_token_count=1000, candidates_token_count=500
             ),
@@ -83,21 +79,29 @@ class GeminiProcessorResponseTests(unittest.TestCase):
             "transcript_raw": "mayday",
             "transcript_restored": "Mayday",
             "translation": "Cuu nan",
+            "confidence": 0.82,
         }
-        processor = self._processor(self._response(payload, -0.2))
+        processor = self._processor(self._response(payload))
         result = processor.process(b"RIFF", "vi", "session-1", 7, "req-1")
 
         self.assertEqual(result.response.translation, "Cuu nan")
         self.assertEqual(result.response.audio_file, "session-1_0007.wav")
-        self.assertAlmostEqual(result.response.confidence, math.exp(-0.2))
+        self.assertAlmostEqual(result.response.confidence, 0.82)
+        config = processor.client.models.calls[0]["config"]
+        # Gemini 3+ answers response_logprobs with a 400 and ignores temperature.
+        self.assertIsNone(config.response_logprobs)
+        self.assertIsNone(config.temperature)
+        self.assertIn("confidence", config.response_schema["properties"])
         self.assertEqual(result.metrics["input_tokens"], 1000)
         # 1000/1e6*1.0 + 500/1e6*2.0
         self.assertAlmostEqual(result.metrics["estimated_cost_usd"], 0.002)
 
-    def test_a_missing_logprob_yields_zero_confidence_rather_than_an_error(self) -> None:
-        processor = self._processor(self._response({"translation": "x"}, None))
-        result = processor.process(b"RIFF", "vi", "session-1", 1, "req-1")
-        self.assertEqual(result.response.confidence, 0.0)
+    def test_a_missing_or_odd_confidence_never_breaks_the_result(self) -> None:
+        for raw, expected in ((None, 0.0), ("high", 0.0), (1.7, 1.0), (-0.3, 0.0), ("0.4", 0.4)):
+            payload = {"translation": "x"} if raw is None else {"translation": "x", "confidence": raw}
+            processor = self._processor(self._response(payload))
+            result = processor.process(b"RIFF", "vi", "session-1", 1, "req-1")
+            self.assertAlmostEqual(result.response.confidence, expected, msg=repr(raw))
 
 
 if __name__ == "__main__":

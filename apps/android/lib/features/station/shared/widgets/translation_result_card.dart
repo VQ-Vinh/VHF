@@ -35,8 +35,9 @@ class TranslationResultCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     '${DateFormat.Hms().format(result.timestamp.toLocal())}  ·  '
-                    '${result.language.toUpperCase().isEmpty ? '?' : result.language.toUpperCase()}  ·  '
-                    '${(result.confidence * 100).round()}%',
+                    '${result.language.toUpperCase().isEmpty ? '?' : result.language.toUpperCase()}'
+                    // 0 means the model gave no score, not "no confidence".
+                    '${result.confidence > 0 ? '  ·  ${(result.confidence * 100).round()}%' : ''}',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 10,

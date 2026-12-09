@@ -195,7 +195,7 @@ def run_batch(config_path: Path, files: list[Path], target: str | None = None, d
             print("  Sign in with the desktop app and verify that the subscription is active.")
             break
         status = "OK" if not result.has_error else f"ERR: {result.error}"
-        print(f"  [{status}] {f.name} -> {result.detected_language.upper() or '?'} conf={result.confidence:.0%}")
+        print(f"  [{status}] {f.name} -> {result.detected_language.upper() or '?'} conf={f'{result.confidence:.0%}' if result.confidence > 0 else '-'}")
 
     orchestrator.stop()
     s = orchestrator.get_status()

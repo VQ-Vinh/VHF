@@ -600,10 +600,6 @@ resource "google_cloud_run_v2_service" "api" {
         value = tostring(var.google_auth_global_requests_per_minute)
       }
       env {
-        name  = "PRANA_API_GOOGLE_CLOUD_LOCATION"
-        value = var.region
-      }
-      env {
         name  = "PRANA_API_STORAGE_BUCKET"
         value = google_storage_bucket.recordings.name
       }
