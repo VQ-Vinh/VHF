@@ -159,6 +159,9 @@ class GeminiProcessor:
         candidate = response.candidates[0] if response.candidates else None
         avg_logprobs = getattr(candidate, "avg_logprobs", None)
         confidence = math.exp(avg_logprobs) if avg_logprobs is not None and avg_logprobs <= 0 else 0.0
+        if avg_logprobs is None:
+            # Clients read confidence 0 as "no score"; this says why it is missing.
+            logger.warning("gemini returned no avg_logprobs model=%s", self.settings.gemini_model)
         usage = getattr(response, "usage_metadata", None)
         metrics = {
             "model": self.settings.gemini_model,

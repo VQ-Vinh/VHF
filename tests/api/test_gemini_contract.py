@@ -96,8 +96,10 @@ class GeminiProcessorResponseTests(unittest.TestCase):
 
     def test_a_missing_logprob_yields_zero_confidence_rather_than_an_error(self) -> None:
         processor = self._processor(self._response({"translation": "x"}, None))
-        result = processor.process(b"RIFF", "vi", "session-1", 1, "req-1")
+        with self.assertLogs("services.prana_api.google_services", "WARNING") as logs:
+            result = processor.process(b"RIFF", "vi", "session-1", 1, "req-1")
         self.assertEqual(result.response.confidence, 0.0)
+        self.assertIn("no avg_logprobs", logs.output[0])
 
 
 if __name__ == "__main__":
