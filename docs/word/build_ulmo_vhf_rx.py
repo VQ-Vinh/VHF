@@ -166,7 +166,7 @@ def set_text(el, old, new):
 
 set_text(els[4], "THIẾT KẾ VÀ TÍCH HỢP THÀNH PHẦN", "THU VÀ XỬ LÝ ÂM THANH VHF")
 set_text(els[4], "VÀO HỆ THỐNG", "TRÊN RASPBERRY PI 4")
-set_text(els[6], "[ĐỔI TÊN DỰ ÁN / THÀNH PHẦN TẠI ĐÂY]", "VHF COMPONENT — PRANA STATION (RX)")
+set_text(els[6], "[ĐỔI TÊN DỰ ÁN / THÀNH PHẦN TẠI ĐÂY]", "VHF COMPONENT — COMMNAV MODULE (RX)")
 set_text(els[11], "v1.0", "v0.1")
 
 for p in doc.sections[2].header.paragraphs:
@@ -190,7 +190,7 @@ def set_cell(c, text):
 
 info = doc.tables[1]
 for row, val in zip(info.rows[1:], [
-    "VHF Component — PRANA Station (thu RX)", "Võ Quang Vinh", TODO, TODO,
+    "VHF Component — CommNav Module (thu RX)", "Võ Quang Vinh", TODO, TODO,
     "04/12/2026", "04/12/2026", "v0.1", TODO,
 ]):
     set_cell(row.cells[1], val)
@@ -203,13 +203,13 @@ hist._tbl.remove(hist.rows[2]._tr)
 
 ABBR = [
     ("ALSA", "Advanced Linux Sound Architecture", "Tầng âm thanh của Linux, nơi `arecord` đọc dữ liệu từ SoundCard"),
-    ("API", "Application Programming Interface", "Giao diện trao đổi dữ liệu; ở đây là PRANA API"),
+    ("API", "Application Programming Interface", "Giao diện trao đổi dữ liệu; ở đây là CommNav API"),
     ("BOM", "Bill of Materials", "Bảng kê vật tư phần cứng"),
     ("GPIO", "General-Purpose Input/Output", "Chân vào/ra số của Raspberry Pi"),
-    ("HTTPS", "HTTP over TLS", "HTTP có mã hoá, dùng giữa Station và PRANA API"),
+    ("HTTPS", "HTTP over TLS", "HTTP có mã hoá, dùng giữa Station và CommNav API"),
     ("JSON", "JavaScript Object Notation", "Định dạng dữ liệu cấu trúc khóa-giá trị"),
     ("PCM", "Pulse-Code Modulation", "Âm thanh số chưa nén, ở đây là mẫu 16 bit"),
-    ("Pi 4", "Raspberry Pi 4 Model B", "Máy tính nhúng chạy UlmoOS và PRANA Station"),
+    ("Pi 4", "Raspberry Pi 4 Model B", "Máy tính nhúng chạy UlmoOS và CommNav Module"),
     ("RX", "Receive", "Chiều thu; chiều phát (TX) đã gỡ khỏi sản phẩm"),
     ("UAC", "USB Audio Class", "Lớp thiết bị âm thanh USB, Linux có sẵn driver"),
     ("USB", "Universal Serial Bus", "Bus nối SoundCard với Pi 4"),
@@ -228,11 +228,11 @@ for a in ABBR:
         set_cell(c, v)
 
 SUMMARY = (
-    "Báo cáo mô tả thành phần VHF RX của dự án PRANA: thu âm thanh từ máy bộ đàm VHF hàng hải, cắt thành từng câu, "
-    "gửi lên PRANA API để chuyển thành văn bản và dịch, rồi trả kết quả về ứng dụng của người vận hành. "
+    "Báo cáo mô tả thành phần VHF RX của dự án CommNav Module: thu âm thanh từ máy bộ đàm VHF hàng hải, cắt thành từng câu, "
+    "gửi lên CommNav API để chuyển thành văn bản và dịch, rồi trả kết quả về ứng dụng của người vận hành. "
     "Phần cứng gồm máy VHF, một USB SoundCard và máy tính nhúng Raspberry Pi 4 chạy UlmoOS. Âm thanh analog từ "
     "ngõ ra của máy VHF đi vào SoundCard, được số hoá thành PCM 16 bit, 48 kHz và truyền sang Pi 4 qua USB 2.0 theo "
-    "chuẩn USB Audio Class; Pi 4 đọc dữ liệu qua ALSA bằng arecord. Trên Pi 4, dịch vụ PRANA Station dùng VAD Silero "
+    "chuẩn USB Audio Class; Pi 4 đọc dữ liệu qua ALSA bằng arecord. Trên Pi 4, dịch vụ CommNav Module dùng VAD Silero "
     "để cắt câu, lưu mỗi câu thành một file WAV, ký yêu cầu bằng Ed25519 và gửi qua HTTPS. Kết quả trả về là bản tin "
     "JSON gồm ngôn ngữ phát hiện được, lời nói đã chép, bản dịch và độ tin cậy; WAV và JSON được giữ trên thẻ nhớ "
     "14 ngày. Thử trên Pi cho thấy thu bằng arecord giữ đủ 15 giây âm thanh, trong khi PortAudio chỉ giữ được "
@@ -282,7 +282,7 @@ add(para("Thành phần VHF RX nghe kênh VHF hàng hải đang trực và chuy�
          "người thao tác tại chỗ: khi được bật RX từ ứng dụng, nó tự thu, tự cắt câu và tự gửi đi xử lý. "
          "Hình 1.1 là chuỗi xử lý; Bảng 1.1 là thông số chính."))
 add(image("vhf-rx-pipeline.drawio.png"))
-add(cap_fig("Hình 1.1. Chuỗi xử lý RX trên PRANA Station."))
+add(cap_fig("Hình 1.1. Chuỗi xử lý RX trên CommNav Module."))
 add(cap_table("Bảng 1.1. Thông số chính của thành phần."))
 add(table([3000, 6071], ["Thông số", "Giá trị"], [
     ["Máy tính nhúng", "Raspberry Pi 4 Model B, UlmoOS (Debian Bookworm, arm64)"],
@@ -291,7 +291,7 @@ add(table([3000, 6071], ["Thông số", "Giá trị"], [
     ["Cắt câu (VAD)", "Silero, ngưỡng 0,3; tiếng nói tối thiểu 300 ms; im lặng 1 500 ms thì chốt câu; "
                      "một câu dài tối đa 15 000 ms"],
     ["Phần mềm", "Dịch vụ systemd `prana-station`, chạy dưới user `prana-elex`, cài bằng gói .deb"],
-    ["Kết nối mạng", "HTTPS tới PRANA API (Google Cloud Run); cần Internet để có lời chép và bản dịch"],
+    ["Kết nối mạng", "HTTPS tới CommNav API (Google Cloud Run); cần Internet để có lời chép và bản dịch"],
     ["Ngôn ngữ", "Nguồn tự nhận diện; đích mặc định tiếng Anh (`en`), đổi được từ ứng dụng"],
     ["Lưu cục bộ", "WAV và JSON trong `/var/lib/prana-elex/VHF_Storage`, giữ 14 ngày, dọn mỗi 24 giờ"],
     ["Nguồn cấp", "Pi 4: 5 V, khoảng 3 A qua cổng USB-C riêng (không lấy nguồn 12 V của tàu); SoundCard lấy 5 V từ cổng USB"],
@@ -299,9 +299,9 @@ add(table([3000, 6071], ["Thông số", "Giá trị"], [
 add(blank())
 add(h2("1.2. Phạm vi tích hợp và yêu cầu đáp ứng"))
 add(bullet("**Phạm vi đầu vào:** tín hiệu âm thanh analog từ ngõ ra của máy VHF, đi qua USB SoundCard; lệnh "
-           "START/STOP RX, chọn thiết bị thu và ngôn ngữ đích gửi từ ứng dụng qua PRANA API."))
+           "START/STOP RX, chọn thiết bị thu và ngôn ngữ đích gửi từ ứng dụng qua CommNav API."))
 add(bullet("**Phạm vi đầu ra:** bản tin JSON kết quả RX (ngôn ngữ, lời chép, bản dịch, độ tin cậy) về ứng dụng qua "
-           "PRANA API; file WAV và JSON trên thẻ nhớ của Pi 4; heartbeat trạng thái mỗi 5 giây."))
+           "CommNav API; file WAV và JSON trên thẻ nhớ của Pi 4; heartbeat trạng thái mỗi 5 giây."))
 add(bullet("**Khả năng đáp ứng yêu cầu hệ thống:** chạy như một dịch vụ systemd trên UlmoOS, tự khởi động cùng "
            "máy, không cần màn hình hay bàn phím; mỗi Station có khoá Ed25519 riêng nên API biết chính xác bản tin "
            "đến từ thiết bị nào."))
@@ -312,7 +312,7 @@ add(bullet("**Đã gỡ khỏi sản phẩm:** chiều phát TX. Luật hàng h�
 add(h1("CHƯƠNG 2. THIẾT KẾ KẾT NỐI, GIAO THỨC VÀ DỮ LIỆU"))
 add(h2("2.1. Chuẩn kết nối vật lý và đầu cắm (Connector)"))
 add(para("Kết nối có hai lớp. **Lớp 1** là đường âm thanh vật lý từ máy VHF vào Pi 4. **Lớp 2** là dữ liệu do phần "
-         "mềm PRANA Station tạo ra và gửi đi. Hình 2.1 vẽ cả hai lớp; giao thức ghi trên mũi tên."))
+         "mềm CommNav Module tạo ra và gửi đi. Hình 2.1 vẽ cả hai lớp; giao thức ghi trên mũi tên."))
 add(para("USB SoundCard và USB 2.0 không phải hai đường riêng: SoundCard là thiết bị, còn USB 2.0 [2] là chuẩn bus "
          "nó dùng để cắm vào Pi 4. SoundCard tự khai báo là thiết bị USB Audio Class [3], nên Linux nhận ngay bằng "
          "driver `snd-usb-audio` có sẵn và đưa lên ALSA như một card âm thanh, không cần cài driver riêng."))
@@ -359,7 +359,7 @@ add(table([1700, 1600, 1800, 2100, 1871],
 add(blank())
 add(h2("2.3. Định dạng dữ liệu trả ra"))
 add(para("Dữ liệu trả ra ở lớp 2 là JSON, mã UTF-8, mỗi câu một bản tin. Sau khi nhận kết quả từ API, Station lưu "
-         "bản tin vào `VHF_Storage/results/YYYY/MM/DD/`, cùng tên với file WAV. Ví dụ:", keep=True))
+         "bản tin vào `VHF_Storage/RX/results/YYYY/MM/DD/`, cùng tên với file WAV. Ví dụ:", keep=True))
 ext(code('''
 {
   "audio_file": "20261204_091512_0007.wav",
@@ -369,10 +369,17 @@ ext(code('''
   "translation": "Hai Phong 1 calling port control, over.",
   "target_language": "en",
   "confidence": 0.87,
-  "timestamp": "2026-12-04 09:15:12.418302",
+  "timestamp": "2026-12-04T09:15:12.418302+00:00",
   "error": null
 }
 '''))
+add(blank())
+add(para("**Điểm bàn giao cho Matrix OS.** Module tầng Connect của Ulmo đọc trực tiếp các file JSON này trong "
+         "`/var/lib/prana-elex/VHF_Storage/RX/results/`; Station không mở cổng hay API cục bộ. File được ghi "
+         "nguyên vẹn (ghi `.tmp` rồi đổi tên); `timestamp` luôn là ISO-8601 có múi giờ để ghép với GPS; "
+         "`error` khác null nghĩa là chỉ có audio (ví dụ mất mạng), và khi gửi lại thành công Station ghi đè "
+         "đúng file đó. User chạy module cần thuộc group `prana-elex` để có quyền đọc. Chi tiết: "
+         "`docs/operations/os-integration.md`, mục 7."))
 add(blank())
 add(para("Ánh xạ trạng thái của Station sang mức trạng thái chung của hệ thống:", keep=True))
 add(cap_table("Bảng 2.4. Ánh xạ trạng thái Station."))
