@@ -2,99 +2,48 @@
   <img src="apps/android/assets/logo_lockup.png" alt="PRANA ELEX" width="320">
 </p>
 
-<h1 align="center">PRANA ELEX</h1>
+<h1 align="center">CommNav Module</h1>
 
 <p align="center">
-  Nền tảng thu, nhận dạng và dịch thoại VHF gần thời gian thực.<br>
-  Kết nối Android, Station tại hiện trường và Cloud AI trong một luồng RX thống nhất.
+  Thu thoại VHF hàng hải, chép lời và dịch qua Cloud, xem trên app Android.
 </p>
 
 <p align="center">
   <a href="https://github.com/VQ-Vinh/VHF/actions/workflows/ci.yml"><img src="https://github.com/VQ-Vinh/VHF/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/VQ-Vinh/VHF/releases/latest"><img src="https://img.shields.io/github/v/release/VQ-Vinh/VHF?display_name=tag&amp;sort=semver" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Raspberry%20Pi%20%7C%20Android-0A66C2" alt="Platforms: Windows, Raspberry Pi and Android">
+  <img src="https://img.shields.io/badge/platform-Raspberry%20Pi%20%7C%20Windows%20%7C%20Android-0A66C2" alt="Platforms: Raspberry Pi, Windows and Android">
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/Flutter-3.44%2B-02569B?logo=flutter&amp;logoColor=white" alt="Flutter 3.44+">
-  <img src="https://img.shields.io/badge/FastAPI-Cloud-009688?logo=fastapi&amp;logoColor=white" alt="FastAPI">
 </p>
-
-<p align="center">
-  <a href="#tổng-quan">Tổng quan</a> •
-  <a href="#tính-năng">Tính năng</a> •
-  <a href="#luồng-hoạt-động">Luồng hoạt động</a> •
-  <a href="#quick-start">Quick Start</a> •
-  <a href="#kiến-trúc">Kiến trúc</a> •
-  <a href="#cấu-trúc-dự-án">Cấu trúc dự án</a> •
-  <a href="#phát-triển">Phát triển</a> •
-  <a href="#tài-liệu">Tài liệu</a> •
-  <a href="#đóng-góp">Đóng góp</a>
-</p>
-
----
 
 ## Tổng quan
 
-PRANA ELEX biến audio thoại VHF thành nội dung có thể theo dõi và sử dụng trên
-Android: Station thu tín hiệu, Cloud xử lý nhận dạng/dịch, còn App hiển thị kết
-quả trực tiếp và điều khiển RX từ xa.
+CommNav Module là module VHF trong hệ thống của Ulmo. Một máy Raspberry Pi đặt
+trên tàu (gọi là Station) lấy audio từ ngõ loa ngoài của máy VHF, cắt thành từng
+đoạn thoại và gửi lên CommNav API. API chép lời, dịch sang ngôn ngữ đích rồi trả
+kết quả về app Android PRANA ELEX. Người dùng xem bản dịch trực tiếp, nghe lại
+audio, xem lịch sử và bật/tắt thu từ xa.
 
-Hệ thống dành cho đội vận hành VHF, kỹ sư triển khai Station và developer phát
-triển pipeline đa nền tảng. Android và Station chỉ cần Internet, không cần cùng
-mạng LAN hoặc mở inbound port.
+Station và điện thoại chỉ cần ra được Internet, không cần chung mạng LAN hay mở
+port vào. Khóa Cloud, prompt AI và quyền truy cập dữ liệu đều nằm ở backend,
+không nằm trên Station hay app.
 
-Điểm khác biệt chính:
-
-- một Station Runtime dùng chung cho Laptop Windows và Raspberry Pi;
-- pipeline RX dùng VAD, segmentation và lưu trữ có cấu trúc;
-- credential Cloud, AI prompt và quyền dữ liệu chỉ tồn tại ở backend.
-
-> [!NOTE]
-> PRANA ELEX chỉ thu (RX). Chức năng phát (TX) đã được gỡ khỏi sản phẩm vì luật
-> hàng hải không cho phép can thiệp vào mạch phát của máy VHF.
-
-## Tính năng
-
-| Khả năng | Mô tả |
-| --- | --- |
-| **RX gần thời gian thực** | Thu audio VHF, chia segment, nhận dạng và dịch sang ngôn ngữ đích. |
-| **Station đa nền tảng** | Windows dùng WASAPI; Raspberry Pi dùng ALSA/`arecord`. |
-| **Cloud-first** | Android và Station giao tiếp qua API đã xác thực; không chia sẻ private Cloud credential. |
-| **Live & History** | Theo dõi bản dịch trực tiếp, phát lại audio và duyệt lịch sử RX theo quyền. |
-| **Phát hành có kiểm soát** | CI gate, GitHub Releases, checksum và quy trình staging/production có approval. |
-
-<!-- TODO: Bổ sung screenshot Android RX hoặc GIF demo khi có asset được duyệt. -->
-
-## Luồng hoạt động
+Tên sản phẩm đã đổi thành CommNav Module, nhưng app (PRANA ELEX), gói
+`prana-elex`, service `prana-station` và package `prana_core` vẫn giữ tên cũ.
 
 ```mermaid
 flowchart LR
-    RADIO[VHF Radio] -->|RX audio| ST[Windows hoặc Pi Station]
-    ST <-->|Signed HTTPS| API[PRANA API]
-    API --> AI[Speech AI + Translation]
-    API <--> DATA[(State, History, Audio)]
-    APP[Android App] <-->|Control, Live, History| API
+    RADIO[Máy VHF] -->|ngõ loa ngoài| SC[USB SoundCard]
+    SC --> ST[Station trên Raspberry Pi]
+    ST <-->|HTTPS có ký| API[CommNav API]
+    API --> AI[Chép lời + dịch]
+    API <--> DATA[(Trạng thái, lịch sử, audio)]
+    APP[App Android] <-->|Điều khiển, live, lịch sử| API
 ```
 
-- **RX:** VHF → USB SoundCard → Station → Cloud AI → Android App.
+## Cài đặt cho người dùng
 
-<a id="quick-start"></a>
-
-## 🚀 Quick Start
-
-**Xem UI App trên browser, không cần Emulator:** chạy từ thư mục repo:
-
-```powershell
-.\run\_android\_preview.bat
-```
-
-Mở [UI Preview trên localhost](http://127.0.0.1:8876) với tài khoản và dữ liệu demo.
-Launcher ưu tiên Chrome; khi chưa cài Chrome, dùng Web Server và trình duyệt mặc định.
-Giữ terminal mở, nhấn `r` để hot reload, `R` để khởi động lại, `q` để dừng.
-Chi tiết phạm vi mô phỏng và kiểm chứng: [Web UI Preview](docs/android-web-preview.md).
-
-### Triển khai cho người dùng
-
-1. Tải APK và checksum từ [GitHub Releases](https://github.com/VQ-Vinh/VHF/releases).
+1. Tải APK và file checksum ở [GitHub Releases](https://github.com/VQ-Vinh/VHF/releases).
 2. Trên Raspberry Pi 4B chạy Raspberry Pi OS Bookworm ARM64, cắm mạng và USB
    SoundCard rồi cài Station:
 
@@ -102,17 +51,24 @@ Chi tiết phạm vi mô phỏng và kiểm chứng: [Web UI Preview](docs/andro
    curl -fsSL https://raw.githubusercontent.com/VQ-Vinh/VHF/main/install.sh | sudo bash
    ```
 
-3. Đăng nhập PRANA ELEX trên Android, quét QR mà installer hiển thị và chọn
-   đúng thiết bị thu trong **Cài đặt Station**.
+3. Đăng nhập app PRANA ELEX, quét mã QR installer in ra, rồi chọn đúng thiết bị
+   thu trong Cài đặt Station.
 
-Xem hướng dẫn đầy đủ tại [Cài đặt và phát triển](docs/getting-started.md) và
+Không nhân bản thẻ nhớ Pi đã cài xong. Mỗi Station có `station_id` và khóa
+Ed25519 riêng.
+
+Chi tiết xem [Getting Started](docs/getting-started.md) và
 [Hướng dẫn sử dụng](docs/user-guide.md).
 
-> [!IMPORTANT]
-> Không nhân bản thẻ nhớ Pi đã provision. Mỗi Station phải có `station_id` và
-> khóa Ed25519 riêng.
+## Tích hợp vào UlmoOS / Matrix OS
 
-### Setup developer trên Windows
+[docs/operations/os-integration.md](docs/operations/os-integration.md) mô tả
+cách đưa gói Station vào image UlmoOS (CM4), cách provision từng board và định
+dạng file JSON kết quả mà module Matrix OS đọc (mục 7).
+
+## Phát triển
+
+Setup trên Windows:
 
 ```powershell
 git clone https://github.com/VQ-Vinh/VHF.git
@@ -121,57 +77,29 @@ cd VHF
 .\enable_station_api.bat
 ```
 
-Chạy Android Emulator cùng Station:
+Thêm `-WithMobile` để chạy kèm Android Emulator. Chế độ Cloud không cần Google
+Cloud CLI hay ADC; chỉ khi chạy backend local mới cần, xem
+[Backend local](docs/getting-started.md#backend-local).
+
+Muốn xem giao diện app trên trình duyệt mà không cần Emulator thì chạy
+`.\run\_android\_preview.bat` rồi mở <http://127.0.0.1:8876> (dữ liệu demo).
+Xem thêm [Web UI Preview](docs/android-web-preview.md).
+
+### Test
+
+Mỗi nhóm test cần environment riêng, chạy chung một lệnh sẽ lỗi import. Từ thư
+mục gốc:
 
 ```powershell
-.\enable_station_api.bat -WithMobile
-```
-
-Cloud Station không cần Google Cloud CLI hoặc ADC. Chỉ chế độ backend local mới
-cần ADC; xem [Backend local](docs/getting-started.md#backend-local).
-
-## Kiến trúc
-
-PRANA ELEX là monorepo Cloud-first với ranh giới rõ giữa client, Station và
-backend:
-
-- **Station** sở hữu capture, VAD pipeline và local storage.
-- **API** sở hữu authentication, ownership, AI orchestration, quota và history.
-- **Android** sở hữu trải nghiệm điều khiển, live translation và phát lại lịch sử.
-- **Admin** là deployment riêng, được bảo vệ bằng Google IAP và audit.
-
-[Đọc sơ đồ runtime đầy đủ →](docs/architecture/runtime-dataflow.md)
-
-## Cấu trúc dự án
-
-| Thư mục | Trách nhiệm |
-| --- | --- |
-| `apps/android/` | Flutter App (Android) |
-| `apps/windows/` | Laptop Station, WASAPI và build assets Windows |
-| `apps/linux/` | Raspberry Pi Station, ALSA/`arecord` |
-| `packages/prana_core/` | Pipeline, VAD, storage và Station protocol dùng chung |
-| `services/prana_api/` | Public FastAPI service |
-| `services/prana_admin/` | Admin service được bảo vệ bằng IAP |
-| `infra/terraform/` | Google Cloud infrastructure và Firebase rules |
-| `tests/` | Test theo core, platform, service, packaging và conventions |
-| `docs/` | Kiến trúc, vận hành, kịch bản kiểm thử; sơ đồ (`diagrams/`), báo cáo Word (`word/`) và catalog (`brochure/`) |
-
-## Phát triển
-
-Không chạy toàn bộ Python test bằng một environment. Từ repository root:
-
-```powershell
-# Core, Station, packaging và conventions
+# Core, Station, packaging, conventions
 .\.venv\dev\Scripts\python.exe -m pytest tests/core tests/linux tests/packaging tests/conventions
 
-# Windows Station
+# Windows
 .\.venv\dev\Scripts\python.exe -m pytest tests/windows
 
 # API và Admin
 .\.venv\backend\Scripts\python.exe -m pytest tests/api tests/admin
 ```
-
-Android:
 
 ```powershell
 cd apps\android
@@ -179,34 +107,50 @@ flutter analyze
 flutter test
 ```
 
-Pull Request phải vượt qua required check `CI / gate`. Không build APK sau mỗi
-thay đổi UI thông thường; chỉ build khi kiểm tra release/package/device.
+PR phải qua check `CI / gate`. Không cần build APK sau mỗi lần sửa UI, chỉ build
+khi kiểm tra release hoặc lỗi chỉ thấy trên máy thật.
+
+## Cấu trúc thư mục
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `apps/linux/` | Station trên Raspberry Pi, thu bằng ALSA/`arecord` |
+| `apps/windows/` | Operator Console và Station chạy trên Windows (WASAPI) |
+| `apps/android/` | App Flutter (chỉ Android) |
+| `packages/prana_core/` | Pipeline, VAD, lưu trữ và giao thức Station dùng chung |
+| `services/prana_api/` | API công khai (FastAPI) |
+| `services/prana_admin/` | Trang Admin, bảo vệ bằng Google IAP |
+| `infra/terraform/` | Hạ tầng Google Cloud và Firebase rules |
+| `hardware/vhf-rx-interface/` | Mạch giao tiếp VHF → USB SoundCard (KiCad) |
+| `tests/` | Test theo core, nền tảng, service, packaging và quy ước repo |
+| `docs/` | Kiến trúc, vận hành, kiểm thử, sơ đồ, báo cáo Word và catalog |
 
 ## Tài liệu
 
 | Chủ đề | Tài liệu |
 | --- | --- |
-| Cài đặt, chạy local, build và log | [Getting Started](docs/getting-started.md) |
-| Ghép Station, RX và History | [Hướng dẫn sử dụng](docs/user-guide.md) |
-| USB SoundCard, ALSA và lỗi thường gặp | [Troubleshooting](docs/troubleshooting.md) |
+| Cài đặt, chạy local, build, log | [Getting Started](docs/getting-started.md) |
+| Ghép Station, thu RX, xem lịch sử | [Hướng dẫn sử dụng](docs/user-guide.md) |
+| USB SoundCard, ALSA, lỗi hay gặp | [Troubleshooting](docs/troubleshooting.md) |
+| Tích hợp UlmoOS và đầu ra cho Matrix OS | [Tích hợp OS](docs/operations/os-integration.md) |
 | Ranh giới module | [Code Boundaries](docs/architecture/code-boundaries.md) |
-| Android ↔ Cloud ↔ Station | [Android & Station](docs/architecture/android-station.md) |
-| Luồng runtime | [Runtime Dataflow](docs/architecture/runtime-dataflow.md) |
-| CI/CD và môi trường triển khai | [CI/CD](docs/operations/cicd.md) |
-| Đưa Pi Station vào image UlmoOS (CM4) | [Tích hợp OS](docs/operations/os-integration.md) |
-| Kịch bản kiểm thử hệ thống | [Staging E2E](docs/testing/staging-e2e-guide.md) |
-| Sơ đồ đi dây VHF → K-28 → USB SoundCard → Raspberry Pi 4 | [Sơ đồ](docs/diagrams/README.md) |
-| Khả thi mạch line out tự thiết kế | [Đánh giá khả thi](docs/hardware/line-out-pcb-feasibility.md) |
-| Báo cáo kỹ thuật ULMO và catalog sản phẩm | [Báo cáo Word](docs/word/README.md), [Catalog](docs/brochure/README.md) |
+| Android, Cloud và Station | [Android & Station](docs/architecture/android-station.md) |
+| Luồng dữ liệu lúc chạy | [Runtime Dataflow](docs/architecture/runtime-dataflow.md) |
+| Operator Console | [Operator Console](docs/architecture/operator-console.md) |
+| CI/CD và môi trường | [CI/CD](docs/operations/cicd.md) |
+| Kiểm thử hệ thống trên staging | [Staging E2E](docs/testing/staging-e2e-guide.md) |
+| Sơ đồ kết nối và đi dây | [Sơ đồ](docs/diagrams/README.md) |
+| Mạch line out tự thiết kế | [Đánh giá khả thi](docs/hardware/line-out-pcb-feasibility.md) |
+| Báo cáo kỹ thuật cho Ulmo, catalog | [Báo cáo Word](docs/word/README.md), [Catalog](docs/brochure/README.md) |
 
 ## Đóng góp
 
 - Không commit service-account JSON, private key, token, signing key, Terraform
-  state hoặc config Android thật.
-- Dùng Conventional Commits như `feat(rx): ...`, `fix(linux): ...` hoặc `docs: ...`.
-- Giữ thay đổi trong đúng package boundary, thêm regression test tương ứng và
-  không bypass CI gate.
-- Đọc [AGENTS.md](AGENTS.md) trước khi thay đổi kiến trúc hoặc quy trình release.
+  state hay config Android thật.
+- Commit theo Conventional Commits, ví dụ `feat(rx): ...`, `fix(linux): ...`,
+  `docs: ...`.
+- Sửa trong đúng package, thêm test hồi quy đi kèm và không bỏ qua CI gate.
+- Đọc [AGENTS.md](AGENTS.md) trước khi đổi kiến trúc hoặc quy trình release.
 
-Repository hiện chưa công bố file `LICENSE`; không suy diễn quyền sử dụng hoặc
-phân phối ngoài các quyền đã được chủ sở hữu cấp rõ ràng.
+Repo chưa có file `LICENSE`. Không dùng hay phân phối code ngoài phạm vi chủ sở
+hữu đã cho phép.
