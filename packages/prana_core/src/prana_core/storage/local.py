@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -112,9 +113,16 @@ class LocalStorage:
             if data.get("confidence") is not None:
                 data["confidence"] = round(data["confidence"], 2)
             data.pop("corrections", None)
+            # Readers outside PRANA (Matrix OS) pair this with GPS by time, so
+            # the offset must always be there; a naive value is this host's clock.
+            data["timestamp"] = result.timestamp.astimezone().isoformat()
 
-            with open(filepath, "w", encoding="utf-8") as f:
+            # Written whole then renamed: a reader scanning the folder never
+            # sees a half-written file.
+            tmp_path = filepath.with_name(filepath.name + ".tmp")
+            with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2, default=str)
+            os.replace(tmp_path, filepath)
 
             logger.info(f"Result saved: {filepath}")
             return filepath

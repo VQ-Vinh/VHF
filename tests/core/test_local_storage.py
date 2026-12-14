@@ -65,6 +65,35 @@ def test_result_filename_matches_timestamped_local_audio(tmp_path) -> None:
     assert json.loads(result_path.read_text(encoding="utf-8"))["audio_file"] == audio_path.name
 
 
+def test_saved_result_timestamp_always_carries_an_offset(tmp_path) -> None:
+    # Matrix OS pairs results with GPS by time: a local error result (naive
+    # clock) and an API result (UTC) must both parse to the same instant.
+    storage = _storage(tmp_path)
+    utc = datetime(2026, 12, 4, 9, 15, 12, tzinfo=ZoneInfo("UTC"))
+    for sequence, stamp in ((1, utc), (2, utc.astimezone().replace(tzinfo=None))):
+        result = ProcessingResult(
+            session_id="s",
+            sequence=sequence,
+            audio_file=f"20261204_091512_{sequence:04d}.wav",
+            timestamp=stamp,
+            error="NETWORK_ERROR" if sequence == 2 else None,
+        )
+        path = storage.save_result(result)
+        saved = datetime.fromisoformat(json.loads(path.read_text(encoding="utf-8"))["timestamp"])
+        assert saved.tzinfo is not None
+        assert saved == utc
+    assert not list(storage.result_dir.rglob("*.tmp"))
+
+
+def test_retry_overwrites_the_same_result_file(tmp_path) -> None:
+    storage = _storage(tmp_path)
+    failed = ProcessingResult(session_id="s", sequence=3, audio_file="a_0003.wav", error="NETWORK_ERROR")
+    first = storage.save_result(failed)
+    retried = failed.model_copy(update={"error": None, "translation": "Over."})
+    assert storage.save_result(retried) == first
+    assert json.loads(first.read_text(encoding="utf-8"))["error"] is None
+
+
 def _saved_audio(tmp_path, timezone_name: str):
     storage = LocalStorage(
         LocalStorageConfig(
