@@ -19,7 +19,7 @@ $drawio = "$env:LOCALAPPDATA\Programs\draw.io\draw.io.exe"
 | Sơ đồ | Nội dung | Dùng ở |
 | --- | --- | --- |
 | `vhf-rx-pipeline` | Chuỗi xử lý RX trên Station: thu âm → tách câu → lưu WAV → gửi API → kết quả | Báo cáo ULMO VHF RX, Hình 1.1 |
-| `vhf-rx-connection` | Kết nối hai lớp: phần cứng (VHF → USB SoundCard → Raspberry Pi 4) và phần mềm (Station → PRANA API → App) | Báo cáo ULMO VHF RX, Hình 2.1; catalog VHF RX |
+| `vhf-rx-connection` | Kết nối hai lớp: phần cứng (VHF → USB SoundCard → Raspberry Pi 4) và phần mềm (Station → CommNav API → App) | Báo cáo ULMO VHF RX, Hình 2.1; catalog VHF RX |
 | `vhf-rx-hardware-wiring` | Đi dây phần cứng RX: Uniden UM380 → K-28 → USB Sound Card 5HV2 → Raspberry Pi 4, kèm nguồn 13,8 V và các dây không dùng | Báo cáo ULMO VHF RX, Hình 2.2; lắp đặt Station RX |
 
 ## Nguồn số liệu và ảnh của `vhf-rx-hardware-wiring`
